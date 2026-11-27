@@ -16,7 +16,12 @@
             ['DA decides', 'DA', 'DA approves (the farmer is put on the program) or denies with the reason.', 'DA_01'],
             ['Released', 'OMAG', 'On the claiming day the farmer receives it and signs the acknowledgment receipt.', 'Agritech_02'],
         ]],
-        ['Acknowledgment receipt (AR)', 'The proof of each release travels back to the office that gave the program.', [
+        ['RSBSA number request', 'A farmer without an RSBSA number gets one from DA, through APCO.', [
+            ['OMAG asks', 'OMAG', 'From the farmer\'s profile, OMAG presses Request RSBSA No. (the RSBSA Enrollment Form can be printed from the profile).', 'Encoder_03'],
+            ['APCO screens', 'APCO', 'APCO checks the details and sends the request to DA, or returns it to OMAG with what to fix.', 'APCO_01'],
+            ['DA assigns', 'DA', 'DA enters the RSBSA number; it is written on the farmer\'s profile at once.', 'DA_01'],
+        ]],
+        ['Acknowledgment receipt (AR)','The proof of each release travels back to the office that gave the program.', [
             ['Farmers sign', 'OMAG / Barangay', 'The farmers sign the printed AR on the claiming day; the signed sheet is scanned and uploaded.', 'Agritech_02'],
             ['OMAG signs', 'OMAG', 'OMAG checks the signed sheet and signs the AR in AGAPAY (name and time are stamped).', 'Admin_01 / Agritech_02'],
             ['APCO signs', 'APCO', 'For DA programs, APCO signs next.', 'APCO_01'],

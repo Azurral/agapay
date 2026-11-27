@@ -18,6 +18,7 @@ use App\Http\Controllers\DamageReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionCycleController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\FarmerNeedController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InterventionController;
 use App\Http\Controllers\InterventionRecordActionController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestWorkflowController;
 use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\RsbsaRequestController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SidebarController;
 use App\Http\Controllers\SystemUpdateController;
@@ -156,6 +158,21 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::post('/assistance-requests/{assistanceRequest}/lgu', [RequestWorkflowController::class, 'confirmLgu'])->middleware('can:requests.confirm_lgu')->name('assistance-requests.lgu');
     Route::post('/assistance-requests/{assistanceRequest}/screen', [RequestWorkflowController::class, 'screen'])->middleware('can:requests.screen')->name('assistance-requests.screen');
     Route::post('/assistance-requests/{assistanceRequest}/decide', [RequestWorkflowController::class, 'decide'])->middleware('can:requests.decide')->name('assistance-requests.decide');
+    // Farmer Needs Survey: OMAG records; DA and LGU see the totals for the planning workshop.
+    Route::get('/farmer-needs', [FarmerNeedController::class, 'index'])->middleware('can:needs.view')->name('farmer-needs.index');
+    Route::get('/farmer-needs/export', [FarmerNeedController::class, 'export'])->middleware('can:needs.view')->name('farmer-needs.export');
+    Route::post('/farmer-needs', [FarmerNeedController::class, 'store'])->middleware('can:needs.manage')->name('farmer-needs.store');
+    Route::delete('/farmer-needs/{farmerNeed}', [FarmerNeedController::class, 'destroy'])->middleware('can:needs.manage')->name('farmer-needs.destroy');
+    // RSBSA number requests: OMAG asks → APCO screens → DA assigns the number.
+    Route::middleware('can:rsbsa_requests.view')->group(function () {
+        Route::get('/rsbsa-requests', [RsbsaRequestController::class, 'index'])->name('rsbsa-requests.index');
+        Route::get('/rsbsa-requests/{rsbsaRequest}', [RsbsaRequestController::class, 'show'])->name('rsbsa-requests.show');
+    });
+    Route::post('/beneficiaries/{beneficiary}/rsbsa-request', [RsbsaRequestController::class, 'store'])->middleware('can:rsbsa.register')->name('rsbsa-requests.store');
+    Route::post('/rsbsa-requests/{rsbsaRequest}/resend', [RsbsaRequestController::class, 'resend'])->middleware('can:rsbsa.register')->name('rsbsa-requests.resend');
+    Route::post('/rsbsa-requests/{rsbsaRequest}/screen', [RsbsaRequestController::class, 'screen'])->middleware('can:requests.screen')->name('rsbsa-requests.screen');
+    Route::post('/rsbsa-requests/{rsbsaRequest}/decide', [RsbsaRequestController::class, 'decide'])->middleware('can:requests.decide')->name('rsbsa-requests.decide');
+    Route::post('/rsbsa-requests/{rsbsaRequest}/messages', [RsbsaRequestController::class, 'message'])->middleware('can:messages.post')->name('rsbsa-requests.message');
     // Acknowledgment receipts between offices: farmers sign → OMAG signs → APCO signs (DA) → DA or LGU receives.
     Route::middleware('can:ar.view')->group(function () {
         Route::get('/receipts', [AcknowledgmentReceiptController::class, 'index'])->name('receipts.index');

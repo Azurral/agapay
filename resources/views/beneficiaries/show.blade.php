@@ -38,6 +38,15 @@
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip A</a>
                 <a href="{{ route('beneficiaries.rsbsa-slip', [$beneficiary, 'b']) }}" target="_blank" title="Change of farm parcel information"
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip B</a>
+                {{-- No RSBSA number yet: OMAG asks DA for it (APCO screens first). --}}
+                @if (! $beneficiary->rsbsa_number)
+                    @can('rsbsa.register')
+                        <form method="POST" action="{{ route('rsbsa-requests.store', $beneficiary) }}">
+                            @csrf
+                            <button type="submit" class="bg-brand-button gradient-button rounded-[50px] px-[16px] py-[7px] text-[13px] font-bold text-white">Request RSBSA No.</button>
+                        </form>
+                    @endcan
+                @endif
             </span>
         </x-slot:actions>
         <p @class([
@@ -54,6 +63,9 @@
     </x-ui.card>
 
     <x-intervention.flash />
+    @error('rsbsa_request')
+        <p class="flash rounded-[10px] border-[1.5px] border-bad bg-white px-[16px] py-[10px] text-[14px] font-bold text-danger" role="alert">{{ $message }}</p>
+    @enderror
 
     <div class="mt-[7px] grid grid-cols-[338px_1fr] items-start gap-[21px]">
         <x-ui.card title="Profile Information" class="pb-[22px]">

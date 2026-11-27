@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AcknowledgmentReceipt;
 use App\Models\AssistanceRequest;
 use App\Models\Beneficiary;
+use App\Models\RsbsaRequest;
 use App\Models\User;
 use App\Models\ValidationProof;
 
@@ -58,6 +59,15 @@ final class TodoList
         foreach ($requests as $request) {
             $items[] = ['kind' => 'Request', 'title' => $request->auditRecordLabel(), 'detail' => $request->statusLabel().' · filed '.$request->created_at->format('M j'),
                 'action' => self::REQUEST_ACTIONS[$request->status], 'url' => route('assistance-requests.show', $request)];
+        }
+
+        // RSBSA number requests at this account's office.
+        if ($user->hasPermission('rsbsa_requests.view')) {
+            $actions = [RsbsaRequest::RETURNED => 'Fix and send again', RsbsaRequest::WITH_APCO => 'Screen for DA', RsbsaRequest::WITH_DA => 'Assign the RSBSA No.'];
+            foreach (RsbsaRequest::with('beneficiary')->whereIn('status', RsbsaRequest::OPEN)->oldest('id')->get()->filter(fn (RsbsaRequest $r) => $r->isTurnOf($user)) as $rsbsa) {
+                $items[] = ['kind' => 'RSBSA No.', 'title' => $rsbsa->label(), 'detail' => $rsbsa->statusLabel().' · asked '.$rsbsa->created_at->format('M j'),
+                    'action' => $actions[$rsbsa->status], 'url' => route('rsbsa-requests.show', $rsbsa)];
+            }
         }
 
         if ($user->hasPermission('ar.view')) {

@@ -20,8 +20,8 @@ it('shows the combined role both jobs\' pages in the one story-ordered menu', fu
     $user = userWithRole(Role::AGRITECH_ENCODER);
 
     expect(array_column(Navigation::items($user), 'label'))->toBe([
-        'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention',
-        'Intervention Records', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works',
+        'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'RSBSA No. Requests', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention',
+        'Intervention Records', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works',
     ]);
 });
 

@@ -9,7 +9,7 @@ return [
     'consent_text' => 'The farmer has given consent for OMAG to record and use their personal information for agricultural programs and assistance, as stated in the privacy notice.',
     'import_consent_text' => 'The farmers in this file gave consent for OMAG to record and use their personal information for agricultural programs and assistance (for example on their RSBSA forms), as stated in the privacy notice.',
 
-    'version' => '0.19.8',
+    'version' => '0.19.9',
 
     // In-app updates of the office copy ("AGAPAY for Windows"): the Administrator sees "Update available" when GitHub
     // has a newer release. Off in a development copy, which is updated from the source code.
@@ -74,6 +74,7 @@ return [
             ['label' => 'Add Beneficiary', 'route' => 'beneficiaries.create', 'icon' => 'plus', 'permission' => 'rsbsa.register'],
             ['label' => 'Upload Excel', 'route' => 'import.index', 'icon' => 'newly-registered', 'permission' => 'import.run'],
             ['label' => 'Walk-in Approvals', 'route' => 'beneficiaries.approvals', 'icon' => 'validation', 'permission' => 'beneficiaries.approve'],
+            ['label' => 'RSBSA No. Requests', 'route' => 'rsbsa-requests.index', 'icon' => 'task', 'permission' => 'rsbsa_requests.view'],
         ]],
         ['label' => 'Requests & Programs', 'items' => [
             ['label' => 'New Request', 'route' => 'assistance-requests.create', 'icon' => 'plus', 'permission' => 'requests.create'],
@@ -82,6 +83,7 @@ return [
             ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'match' => ['tab' => null], 'icon' => 'report', 'permission' => 'interventions.view'],
             ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
             ['label' => 'Programs', 'route' => 'interventions.index', 'icon' => 'task', 'permission' => 'programs.manage'],
+            ['label' => 'Farmer Needs Survey', 'route' => 'farmer-needs.index', 'icon' => 'report', 'permission' => 'needs.view'],
         ]],
         ['label' => 'Claiming', 'items' => [
             ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],

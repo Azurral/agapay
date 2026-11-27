@@ -43,6 +43,9 @@ final class PermissionCatalog
         'ar.sign' => ['Sign acknowledgment receipts for the office', 'Process'],
         'ar.receive' => ['Receive signed acknowledgment receipts (DA or LGU)', 'Process'],
         'messages.post' => ['Write messages on requests and receipts', 'Process'],
+        'rsbsa_requests.view' => ['View RSBSA number requests', 'Process'],
+        'needs.view' => ['View the farmer needs survey', 'Process'],
+        'needs.manage' => ['Record the farmer needs survey', 'Process'],
     ];
 
     /** Every role keeps its landing page; without it login ends on a 403. */
@@ -55,14 +58,14 @@ final class PermissionCatalog
         'dashboard.view', 'beneficiaries.view',
         'interventions.view', 'interventions.validate', 'interventions.claim',
         'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create',
-        'requests.forward', 'ar.view', 'ar.sign', 'messages.post',
+        'requests.forward', 'ar.view', 'ar.sign', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
     ];
 
     private const ENCODER_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view', 'beneficiaries.manage', 'rsbsa.register',
         'intervention_records.manage', 'interventions.claim',
         'inventory.view', 'inventory.manage', 'import.run',
-        'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post',
+        'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
     ];
 
     /**
@@ -72,9 +75,9 @@ final class PermissionCatalog
      */
     private const OFFICE_DEFAULTS = [
         Role::DA => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.decide', 'import.run', 'damage.view',
-            'reports.generate', 'export.run', 'ar.view', 'ar.receive', 'messages.post'],
-        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.screen', 'damage.view', 'ar.view', 'ar.sign', 'messages.post'],
-        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.confirm_lgu', 'reports.generate', 'ar.view', 'ar.receive', 'messages.post'],
+            'reports.generate', 'export.run', 'ar.view', 'ar.receive', 'messages.post', 'rsbsa_requests.view', 'needs.view'],
+        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.screen', 'damage.view', 'ar.view', 'ar.sign', 'messages.post', 'rsbsa_requests.view'],
+        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.confirm_lgu', 'reports.generate', 'ar.view', 'ar.receive', 'messages.post', 'needs.view'],
         Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
     ];
 

@@ -13,12 +13,12 @@ beforeEach(fn () => seedRoles());
 it('builds one story-ordered menu, each role seeing the items it may open', function (string $role, array $labels) {
     expect(array_column(Navigation::items(userWithRole($role)), 'label'))->toBe($labels);
 })->with([
-    'admin' => [Role::ADMIN, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'Walk-in Approvals', 'New Request', 'Requests',
-        'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report',
+    'admin' => [Role::ADMIN, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'Walk-in Approvals', 'RSBSA No. Requests', 'New Request', 'Requests',
+        'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report',
         'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail', 'How it works']],
-    'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Receipts (AR)',
+    'agritech' => [Role::AGRITECH, ['Home', 'RSBSA No. Requests', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)',
         'Crisis Reports', 'File Crisis Report', 'Download Reports', 'How it works']],
-    'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Intervention Records',
+    'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'RSBSA No. Requests', 'New Request', 'Intervention Records', 'Farmer Needs Survey',
         'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works']],
 ]);
 
