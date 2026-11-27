@@ -15,8 +15,13 @@
             <path d="m6 9 6 6 6-6" />
         </svg>
     </button>
-    <div class="text-right text-[16px] font-bold leading-[20px]">
-        <p>{{ (config('agapay.frozen_now') ? \Illuminate\Support\Carbon::parse(config('agapay.frozen_now')) : now())->format('D, F j') }}</p>
-        <p>{{ $title }}</p>
+    <div class="flex items-center gap-[14px]">
+        @auth
+            <x-app.bell />
+        @endauth
+        <div class="text-right text-[16px] font-bold leading-[20px]">
+            <p>{{ (config('agapay.frozen_now') ? \Illuminate\Support\Carbon::parse(config('agapay.frozen_now')) : now())->format('D, F j') }}</p>
+            <p>{{ $title }}</p>
+        </div>
     </div>
 </header>

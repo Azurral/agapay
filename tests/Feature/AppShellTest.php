@@ -15,17 +15,17 @@ it('builds one story-ordered menu, each role seeing the items it may open', func
 })->with([
     'admin' => [Role::ADMIN, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'Walk-in Approvals', 'New Request', 'Requests',
         'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report',
-        'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail']],
+        'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail', 'How it works']],
     'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts',
-        'Crisis Reports', 'File Crisis Report', 'Download Reports']],
+        'Crisis Reports', 'File Crisis Report', 'Download Reports', 'How it works']],
     'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Intervention Records',
-        'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports']],
+        'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works']],
 ]);
 
 it('groups the menu under headings in the order of the process', function () {
     $groups = array_column(Navigation::groups(userWithRole(Role::ADMIN)), 'label');
 
-    expect($groups)->toBe([null, 'Farmers', 'Requests & Programs', 'Claiming', 'Crisis', 'Supplies & Reports', 'Administration']);
+    expect($groups)->toBe([null, 'Farmers', 'Requests & Programs', 'Claiming', 'Crisis', 'Supplies & Reports', 'Administration', 'Help']);
     $html = $this->actingAs(userWithRole(Role::ADMIN))->get('/dashboard')->getContent();
     expect(Str::betweenFirst($html, 'aria-label="Main"', '</nav>'))->toContain('Requests &amp; Programs')->toContain('Administration');
 });

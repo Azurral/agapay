@@ -23,6 +23,7 @@ use App\Http\Controllers\InterventionController;
 use App\Http\Controllers\InterventionRecordActionController;
 use App\Http\Controllers\InterventionRecordController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ReportController;
@@ -59,6 +60,11 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
     // Customizable home page: the widgets this user shows (or back to the role's defaults).
     Route::put('/account/dashboard', [DashboardController::class, 'customize'])->middleware('can:dashboard.view')->name('dashboard.customize');
+    // The process between offices, step by step (panel, Dec 4).
+    Route::view('/how-it-works', 'how-it-works')->middleware('can:dashboard.view')->name('how-it-works');
+    // The bell: each account's own notifications.
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/audit-trail', [AuditTrailController::class, 'index'])->middleware('can:audit.view')->name('audit.index');
 
     Route::get('/search', SearchController::class)->middleware('can:beneficiaries.view')->name('search');

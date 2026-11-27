@@ -9,6 +9,7 @@ use App\Services\ClaimService;
 use Database\Seeders\BarangaySeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\InterventionSeeder;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     seedRoles();
@@ -41,9 +42,10 @@ it('shows each beneficiary\'s latest intervention and claim status', function ()
     record($juan, program('da', 'Molasses'), ['distribution_cycle_id' => DistributionCycle::where('code', '2026-Q2')->value('id')]);
     record($juan, program('da', 'Certified Rice Seeds'), ['validation_status' => 'eligible', 'claim_status' => 'claimed', 'date_distributed' => '2026-07-18']);
 
-    $this->actingAs(userWithRole(Role::ADMIN))->get('/dashboard')
-        ->assertSeeInOrder(['Juan Dela Cruz', 'RSBSA-0231', 'Poblacion', '1 member', 'Certified Rice Seeds', 'Claimed'])
-        ->assertDontSee('Molasses');
+    $html = $this->actingAs(userWithRole(Role::ADMIN))->get('/dashboard')
+        ->assertSeeInOrder(['Juan Dela Cruz', 'RSBSA-0231', 'Poblacion', '1 member', 'Certified Rice Seeds', 'Claimed'])->getContent();
+    // The table shows the latest program only (the To do list above may name the older program's receipt).
+    expect(Str::after($html, 'All Beneficiaries'))->not->toContain('Molasses');
 });
 
 it('never counts archived records as the latest', function () {

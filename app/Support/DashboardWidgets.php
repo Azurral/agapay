@@ -33,6 +33,11 @@ final class DashboardWidgets
         Role::ADMIN => ['tile_farmers', 'tile_released', 'tile_requests', 'tile_low_stock', 'chart_releases', 'chart_barangays', 'chart_stock', 'walkins', 'summary', 'recent_list'],
         Role::AGRITECH => ['tile_farmers', 'tile_released', 'tile_requests', 'chart_releases', 'chart_barangays', 'damage', 'to_verify', 'claiming', 'summary', 'recent_list'],
         Role::ENCODER => ['tile_farmers', 'tile_released', 'tile_low_stock', 'chart_releases', 'chart_stock', 'claiming', 'summary', 'encoding_queue'],
+        // The other offices (panel, Dec 4): their To do list is always first; then the numbers they follow.
+        Role::DA => ['tile_requests', 'tile_released', 'tile_farmers', 'chart_releases', 'damage', 'summary'],
+        Role::APCO => ['tile_requests', 'tile_released', 'chart_releases', 'summary'],
+        Role::LGU => ['tile_requests', 'tile_released', 'chart_releases', 'claiming', 'summary'],
+        Role::BARANGAY => ['tile_farmers', 'tile_released', 'claiming', 'summary'],
         Role::AGRITECH_ENCODER => ['tile_farmers', 'tile_released', 'tile_requests', 'tile_low_stock', 'chart_releases', 'chart_stock', 'damage', 'to_verify', 'claiming', 'summary', 'encoding_queue'],
     ];
 

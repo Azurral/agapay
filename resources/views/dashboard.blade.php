@@ -7,6 +7,30 @@
         <p class="flash mb-[14px] rounded-[10px] border-[1.5px] border-ok bg-white px-[16px] py-[10px] text-[14px] font-bold" role="status" data-autohide>{{ session('status') }}</p>
     @endif
 
+    {{-- To do (panel, Dec 4): what waits for this account's office, each with what to do and where. --}}
+    <x-ui.card title="To do" class="mb-[20px]">
+        <x-slot:actions>
+            <a href="{{ route('how-it-works') }}" class="-mt-[6px] inline-block text-[13px] font-bold text-brand hover:underline">How it works &rsaquo;</a>
+        </x-slot:actions>
+        <div class="mt-[12px] flex flex-col gap-[6px]" data-todo>
+            @forelse ($todo['items'] as $task)
+                <a href="{{ $task['url'] }}" class="hover-tint -mx-[8px] grid grid-cols-[90px_1fr_220px] items-center rounded-[12px] px-[8px] py-[8px] text-[14px]">
+                    <span class="w-fit rounded-full bg-tint px-[10px] py-[2px] text-[11px] font-bold text-brand">{{ $task['kind'] }}</span>
+                    <span class="min-w-0">
+                        <span class="block truncate font-bold">{{ $task['title'] }}</span>
+                        <span class="block truncate text-[12px] text-arrow">{{ $task['detail'] }}</span>
+                    </span>
+                    <span class="bg-brand-button gradient-button justify-self-end rounded-[50px] px-[16px] py-[7px] text-[13px] font-bold text-white">{{ $task['action'] }} &rsaquo;</span>
+                </a>
+            @empty
+                <p class="text-[14px] font-bold">Nothing is waiting for you. New requests and receipts for your office will show here.</p>
+            @endforelse
+            @if ($todo['total'] > count($todo['items']))
+                <p class="text-[13px] text-arrow">{{ $todo['total'] - count($todo['items']) }} more: see <a href="{{ route('assistance-requests.index') }}" class="font-bold text-brand hover:underline">Requests</a> and <a href="{{ route('receipts.index') }}" class="font-bold text-brand hover:underline">Acknowledgment Receipts</a>.</p>
+            @endif
+        </div>
+    </x-ui.card>
+
     {{-- The user's chosen widgets, in their order (Customize); until they choose, their role's defaults. --}}
     <x-dashboard.overview :overview="$overview" :widgets="$widgets" :allowed="$allowed" :details="$details">
         @if ($panels !== [])

@@ -12,6 +12,7 @@ use App\Support\DashboardDetails;
 use App\Support\DashboardOverview;
 use App\Support\DashboardSummary;
 use App\Support\DashboardWidgets;
+use App\Support\TodoList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -26,6 +27,8 @@ class DashboardController extends Controller
         $has = fn (string $id) => in_array($id, $widgets, true);
 
         return view('dashboard', [
+            // What waits for this account's office, always first on Home (panel, Dec 4).
+            'todo' => TodoList::for($user),
             'widgets' => $widgets,
             'allowed' => DashboardWidgets::allowed($user),
             'overview' => DashboardOverview::build(),
