@@ -14,12 +14,12 @@ it('builds one story-ordered menu, each role seeing the items it may open', func
     expect(array_column(Navigation::items(userWithRole($role)), 'label'))->toBe($labels);
 })->with([
     'admin' => [Role::ADMIN, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'Walk-in Approvals', 'New Request', 'Requests',
-        'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Claiming Calendar', 'Crisis Reports', 'File Crisis Report',
+        'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report',
         'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail']],
-    'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar',
+    'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts',
         'Crisis Reports', 'File Crisis Report', 'Download Reports']],
     'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Intervention Records',
-        'Claiming Calendar', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports']],
+        'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports']],
 ]);
 
 it('groups the menu under headings in the order of the process', function () {

@@ -111,7 +111,7 @@ it('prints an acknowledgment sheet with a signature line for each farmer', funct
     expect($html)->toContain('ACKNOWLEDGMENT RECEIPT')
         ->toContain('Carlos Ibanez')->toContain('RSBSA-0099')
         ->toContain('Signature / Thumbmark')
-        ->toContain('Noted by')->toContain('Municipal Agriculturist');
+        ->toContain('Republic of the Philippines')->toContain('Received by')->toContain('Department of Agriculture (DA)');
 });
 
 it('keeps the signed sheet as proof of the release', function () {

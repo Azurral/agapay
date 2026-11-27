@@ -109,6 +109,12 @@ class User extends Authenticatable
         return $this->role?->short_name ?? 'No Role';
     }
 
+    /** "Rosa L. Mendez", else the username: the name stamped on an AR signature. */
+    public function displayName(): string
+    {
+        return $this->name ?: $this->username;
+    }
+
     /** The office this account works for (OMAG unless the role belongs to DA, APCO, LGU or a barangay). */
     public function office(): string
     {

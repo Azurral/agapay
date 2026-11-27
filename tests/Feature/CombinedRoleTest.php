@@ -21,7 +21,7 @@ it('shows the combined role both jobs\' pages in the one story-ordered menu', fu
 
     expect(array_column(Navigation::items($user), 'label'))->toBe([
         'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention',
-        'Intervention Records', 'Claiming Calendar', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports',
+        'Intervention Records', 'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports',
     ]);
 });
 

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\InterventionRuleViolation;
+use App\Models\AcknowledgmentReceipt;
 use App\Models\Beneficiary;
 use App\Models\DamagePhoto;
 use App\Models\DistributionCycle;
 use App\Models\Intervention;
 use App\Models\InterventionRecord;
 use App\Models\SignedSheet;
+use App\Services\AcknowledgmentService;
 use App\Services\AuditLogger;
 use App\Services\InterventionAssignment;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -179,6 +181,8 @@ class ClaimingController extends Controller
             'uploaded_by' => $request->user()->id,
         ]);
         AuditLogger::record('Uploaded Signed Sheet', null, "{$cycle->code} - ".strtoupper($intervention->source)." - {$intervention->name} ({$sheet->original_name})");
+        // The farmers signed: the receipt goes on to OMAG to sign (then APCO, then DA or LGU).
+        app(AcknowledgmentService::class)->farmersSigned(AcknowledgmentReceipt::for($cycle->id, $intervention->id), $request->user());
 
         return back()->with('status', 'Signed sheet saved for '.strtoupper($intervention->source)." - {$intervention->name}.");
     }

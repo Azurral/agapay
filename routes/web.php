@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcknowledgmentReceiptController;
 use App\Http\Controllers\AppearanceController;
 use App\Http\Controllers\AssistanceRequestController;
 use App\Http\Controllers\AuditTrailController;
@@ -144,6 +145,15 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::post('/assistance-requests/{assistanceRequest}/lgu', [RequestWorkflowController::class, 'confirmLgu'])->middleware('can:requests.confirm_lgu')->name('assistance-requests.lgu');
     Route::post('/assistance-requests/{assistanceRequest}/screen', [RequestWorkflowController::class, 'screen'])->middleware('can:requests.screen')->name('assistance-requests.screen');
     Route::post('/assistance-requests/{assistanceRequest}/decide', [RequestWorkflowController::class, 'decide'])->middleware('can:requests.decide')->name('assistance-requests.decide');
+    // Acknowledgment receipts between offices: farmers sign → OMAG signs → APCO signs (DA) → DA or LGU receives.
+    Route::middleware('can:ar.view')->group(function () {
+        Route::get('/receipts', [AcknowledgmentReceiptController::class, 'index'])->name('receipts.index');
+        Route::get('/receipts/{receipt}', [AcknowledgmentReceiptController::class, 'show'])->name('receipts.show');
+        Route::get('/receipts/{receipt}/print', [AcknowledgmentReceiptController::class, 'print'])->name('receipts.print');
+    });
+    Route::post('/receipts/{receipt}/sign', [AcknowledgmentReceiptController::class, 'sign'])->middleware('can:ar.sign')->name('receipts.sign');
+    Route::post('/receipts/{receipt}/receive', [AcknowledgmentReceiptController::class, 'receive'])->middleware('can:ar.receive')->name('receipts.receive');
+    Route::post('/receipts/{receipt}/messages', [AcknowledgmentReceiptController::class, 'message'])->middleware('can:messages.post')->name('receipts.message');
     Route::post('/assistance-requests/{assistanceRequest}/messages', [RequestWorkflowController::class, 'message'])->middleware('can:messages.post')->name('assistance-requests.message');
 
     Route::middleware('can:damage.create')->group(function () {

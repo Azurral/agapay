@@ -34,10 +34,10 @@ it('seeds one account per office, each saying its office', function (string $use
 it('gives each office its own menu from the one story-ordered list', function (string $username, array $labels) {
     expect(array_column(Navigation::items(User::where('username', $username)->sole()), 'label'))->toBe($labels);
 })->with([
-    'DA' => ['DA_01', ['Home', 'Upload Excel', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Crisis Reports', 'Download Reports', 'Export List']],
-    'APCO' => ['APCO_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Crisis Reports']],
-    'LGU' => ['LGU_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Download Reports']],
-    'Barangay' => ['Brgy_Samoki_01', ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar']],
+    'DA' => ['DA_01', ['Home', 'Upload Excel', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports', 'Download Reports', 'Export List']],
+    'APCO' => ['APCO_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts', 'Crisis Reports']],
+    'LGU' => ['LGU_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts', 'Download Reports']],
+    'Barangay' => ['Brgy_Samoki_01', ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Acknowledgment Receipts']],
 ]);
 
 it('needs a barangay for a Barangay Secretary account, and clears it for other roles', function () {
