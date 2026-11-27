@@ -47,6 +47,15 @@ final class DashboardSummary
             self::row('damage_cost', 'Estimated crisis damage', self::sum($reports, 'created_at', 'cost'), ['damage.index', [], 'damage.view'], true),
         ];
 
+        // Bi-annual (DA, Canva "Users"): January–June and July–December. People served are counted once per half.
+        $servedHalves = [0 => [], 1 => []];
+        foreach ($released as $row) {
+            $servedHalves[intdiv(self::quarter($row->date_distributed), 2)][$row->beneficiary_id] = true;
+        }
+        $rows = array_map(fn (array $row) => [...$row, 'halves' => $row['key'] === 'served'
+            ? [count($servedHalves[0]), count($servedHalves[1])]
+            : [$row['values'][0] + $row['values'][1], $row['values'][2] + $row['values'][3]]], $rows);
+
         return ['year' => $year, 'years' => self::years($year), 'rows' => $rows];
     }
 

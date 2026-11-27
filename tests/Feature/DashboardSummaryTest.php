@@ -41,15 +41,17 @@ it('sums up each quarter and the whole year', function () {
         ->and($rows['requests']['values'])->toBe([0, 0, 1, 1, 2])
         ->and($rows['approved']['values'])->toBe([0, 0, 1, 0, 1])
         ->and($rows['crisis_reports']['values'])->toBe([0, 0, 0, 1, 1])
-        ->and($rows['damage_cost']['values'])->toBe([0.0, 0.0, 0.0, 12000.0, 12000.0]);
+        ->and($rows['damage_cost']['values'])->toBe([0.0, 0.0, 0.0, 12000.0, 12000.0])
+        ->and($rows['served']['halves'])->toBe([1, 1])            // bi-annual: Jan–Jun, Jul–Dec
+        ->and($rows['cash']['halves'])->toBe([5000.0, 3000.0]);
 });
 
 it('offers the years that have records, and shows the chosen year on Home', function () {
     expect(DashboardSummary::build(2025)['years'])->toContain(2025)->toContain(2026);
 
     $this->actingAs($this->admin)->get('/dashboard?year=2025')->assertOk()
-        ->assertSeeInOrder(['Quarterly and Yearly Summary', '2025', 'Q1', 'Q2', 'Q3', 'Q4', 'Whole year'])
-        ->assertSeeInOrder(['Cash given out', '₱5,000', '₱0', '₱3,000', '₱0', '₱8,000']);
+        ->assertSeeInOrder(['Quarterly and Yearly Summary', '2025', 'Q1', 'Q2', 'H1', 'Q3', 'Q4', 'H2', 'Whole year'])
+        ->assertSeeInOrder(['Cash given out', '₱5,000', '₱0', '₱5,000', '₱3,000', '₱0', '₱3,000', '₱8,000']);
 });
 
 it('is on every role\'s home page by default and can be hidden in Customize', function () {

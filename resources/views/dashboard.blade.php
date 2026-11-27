@@ -130,8 +130,9 @@
                     <thead>
                         <tr class="text-left text-[13px] text-muted">
                             <th class="py-[6px] font-medium">{{ $summary['year'] }}</th>
-                            @foreach (['Q1' => 'Jan–Mar', 'Q2' => 'Apr–Jun', 'Q3' => 'Jul–Sep', 'Q4' => 'Oct–Dec'] as $q => $months)
-                                <th class="py-[6px] text-right font-medium">{{ $q }} <span class="block text-[11px]">{{ $months }}</span></th>
+                            {{-- Quarterly, then the half-year (bi-annual) after each pair of quarters. --}}
+                            @foreach (['Q1' => 'Jan–Mar', 'Q2' => 'Apr–Jun', 'H1' => '1st half', 'Q3' => 'Jul–Sep', 'Q4' => 'Oct–Dec', 'H2' => '2nd half'] as $q => $months)
+                                <th @class(['py-[6px] text-right', 'font-medium' => $q[0] === 'Q', 'font-bold text-ink' => $q[0] === 'H'])>{{ $q }} <span class="block text-[11px]">{{ $months }}</span></th>
                             @endforeach
                             <th class="py-[6px] pr-[8px] text-right font-bold text-ink">Whole year</th>
                         </tr>
@@ -146,8 +147,9 @@
                                         {{ $row['label'] }}
                                     @endif
                                 </td>
-                                @foreach ($row['values'] as $i => $value)
-                                    <td @class(['py-[9px] text-right font-bold tabular-nums', 'pr-[8px] text-brand' => $i === 4])>
+                                @php($cells = [$row['values'][0], $row['values'][1], $row['halves'][0], $row['values'][2], $row['values'][3], $row['halves'][1], $row['values'][4]])
+                                @foreach ($cells as $i => $value)
+                                    <td @class(['py-[9px] text-right font-bold tabular-nums', 'bg-tint/50' => in_array($i, [2, 5], true), 'pr-[8px] text-brand' => $i === 6])>
                                         {{ $row['money'] ? '₱'.number_format($value) : number_format($value) }}
                                     </td>
                                 @endforeach

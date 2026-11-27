@@ -30,15 +30,22 @@ if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ] && [ "${AGAPAY_RESET_DEMO:-false}
 fi
 # First start of a demo copy (AGAPAY_SAMPLE_DATA=true): load the sample records and the test accounts once.
 # A real copy instead creates its Administrator once from the host's shell: php artisan agapay:install
+# AGAPAY_DEMO_MODE=story (panel, Dec 4): every office's test account and the reference data but no farmers, so the
+# demo is told from the start (upload DA's masterlist, then requests, claiming, receipts, reports).
 if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ] && ! php artisan agapay:install --status >/dev/null 2>&1; then
-    php artisan agapay:install --sample-data
+    if [ "${AGAPAY_DEMO_MODE:-full}" = "story" ]; then
+        php artisan agapay:install --story
+    else
+        php artisan agapay:install --sample-data
+    fi
 fi
-# Demo copies: farm locations for the photo GPS check, and made-up farmers up to AGAPAY_DEMO_FARMERS (default 1,000,
-# so the panel sees a full office; only the missing ones are added).
-# Never fatal: the website must start even if the demo extras cannot be added.
-if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ]; then
+# Full demo copies: farm locations for the photo GPS check, made-up farmers up to AGAPAY_DEMO_FARMERS (default 1,000,
+# so the panel sees a full office; only the missing ones are added), and sample requests and receipts at every step
+# between offices. Never fatal: the website must start even if the demo extras cannot be added.
+if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ] && [ "${AGAPAY_DEMO_MODE:-full}" != "story" ]; then
     php artisan agapay:demo-farm-locations --force || echo "AGAPAY: demo farm locations skipped."
     php artisan agapay:demo-data --force --count="${AGAPAY_DEMO_FARMERS:-1000}" || echo "AGAPAY: demo farmers skipped."
+    php artisan agapay:demo-process --force || echo "AGAPAY: demo process skipped."
 fi
 php artisan config:cache
 php artisan route:cache

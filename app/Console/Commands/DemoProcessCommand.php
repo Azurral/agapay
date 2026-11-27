@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\AcknowledgmentReceipt;
+use App\Models\AssistanceRequest;
+use App\Models\DamagePhoto;
+use App\Models\DistributionCycle;
+use App\Models\Intervention;
+use App\Models\SignedSheet;
+use App\Models\User;
+use App\Services\AcknowledgmentService;
+use App\Services\RequestWorkflow;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+/**
+ * Demo copies only (panel, Dec 4): moves some sample requests and receipts along their way between offices with the
+ * real steps, so every office's account opens to something waiting for it (a request at LGU, at APCO, at DA; an AR
+ * for OMAG, APCO and DA to sign or receive). Runs once.
+ */
+class DemoProcessCommand extends Command
+{
+    protected $signature = 'agapay:demo-process {--force : Required: confirms this is a demo copy with sample records}';
+
+    protected $description = 'Demo copy: put sample requests and receipts at every step of the process between offices';
+
+    public function handle(RequestWorkflow $requests, AcknowledgmentService $receipts): int
+    {
+        if (! $this->option('force')) {
+            $this->error('This changes sample requests. Run it only on a demo copy, with --force.');
+
+            return self::FAILURE;
+        }
+        if (AssistanceRequest::where('status', '!=', AssistanceRequest::PENDING)->whereIn('status', AssistanceRequest::OPEN)->exists()) {
+            $this->info('The demo process is already set up; nothing was changed.');
+
+            return self::SUCCESS;
+        }
+        $user = fn (string $username) => User::where('username', $username)->first();
+        [$omag, $apco, $da, $lgu] = [$user('Agritech_02'), $user('APCO_01'), $user('DA_01'), $user('LGU_01')];
+        if (! $omag || ! $apco || ! $da || ! $lgu) {
+            $this->error('The demo accounts of the offices are missing (run the user seeder).');
+
+            return self::FAILURE;
+        }
+
+        $open = AssistanceRequest::with('intervention')->where('status', AssistanceRequest::PENDING)->oldest('id')->get();
+        $lguRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_LGU)->values();
+        $daRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_DA)->values();
+        $this->attempt(fn () => $requests->forward($lguRequests[0], $omag, null, 'Farmer is in the masterlist.'));      // now with LGU
+        $this->attempt(fn () => $requests->forward($daRequests[0], $omag, null, 'Damage photos attached.'));          // now with APCO
+        if (isset($daRequests[1])) {
+            $this->attempt(function () use ($requests, $daRequests, $omag, $apco) {
+                $requests->forward($daRequests[1], $omag);
+                $requests->screen($daRequests[1], $apco, true, 'Checked against the RSBSA list.');                        // now with DA
+            });
+        }
+
+        // Receipts of the ongoing cycle: one waiting for OMAG to sign, one for APCO, and one for DA to receive.
+        $cycle = DistributionCycle::current();
+        $programs = $cycle ? Intervention::whereIn('id', $cycle->records()->pluck('intervention_id'))->get() : collect();
+        foreach ($programs->take(3)->values() as $i => $program) {
+            $this->attempt(function () use ($cycle, $program, $omag, $apco, $receipts, $i) {
+                $receipt = AcknowledgmentReceipt::for($cycle->id, $program->id);
+                $path = "signed-sheets/{$cycle->id}/demo-signed-{$program->id}.pdf";
+                Storage::disk(DamagePhoto::disk())->put($path, "%PDF-1.4\n% AGAPAY demo: the farmers' signed sheet would be scanned here.\n");
+                SignedSheet::create(['distribution_cycle_id' => $cycle->id, 'intervention_id' => $program->id, 'path' => $path,
+                    'original_name' => 'signed-sheet-sample.pdf', 'uploaded_by' => $omag->id]);
+                $receipts->farmersSigned($receipt, $omag);
+                if ($i >= 1) {
+                    $receipts->sign($receipt, $omag);
+                }
+                if ($i >= 2 && $receipt->fresh()->isDa()) {
+                    $receipts->sign($receipt, $apco);
+                }
+            });
+        }
+
+        $this->info('Demo process ready: requests are waiting at LGU, APCO and DA; receipts at OMAG, APCO and DA or LGU.');
+
+        return self::SUCCESS;
+    }
+
+    /** A step the sample data cannot take (e.g. a program rule) is skipped: the demo still starts. */
+    private function attempt(callable $step): void
+    {
+        try {
+            $step();
+        } catch (Throwable $e) {
+            $this->warn('Skipped a demo step: '.$e->getMessage());
+        }
+    }
+}

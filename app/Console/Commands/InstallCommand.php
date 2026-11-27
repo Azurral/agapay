@@ -2,10 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Disaster;
+use App\Models\DistributionCycle;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\InterventionSeeder;
 use Database\Seeders\ReferenceDataSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
@@ -27,6 +31,7 @@ class InstallCommand extends Command
         {--password= : The Administrator\'s password (at least 8 characters)}
         {--from-file= : Read the account from a JSON file (the Windows installer uses this), then delete the file}
         {--sample-data : Evaluation copy for the panel: load the sample records and test accounts instead of an Administrator}
+        {--story : Story demo for the panel: the test accounts of every office and the reference data, but no farmers (the demo starts by uploading the DA masterlist)}
         {--status : Only say whether AGAPAY is already set up}';
 
     protected $description = 'Set up a clean AGAPAY: tables, reference data and the Administrator account (no sample records)';
@@ -54,6 +59,24 @@ class InstallCommand extends Command
             $this->call('migrate', ['--force' => true]);
             $this->call('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true]);
             $this->info('Evaluation copy is ready. Sign in as Admin_01.');
+
+            return self::SUCCESS;
+        }
+
+        // Story demo (panel, Dec 4: "tell it from the start"): every office's test account, Bontoc's barangays, the programs,
+        // crop values, one upcoming claiming cycle and one recent crisis. No farmers: the story starts with DA's masterlist.
+        if ($this->option('story')) {
+            $this->call('migrate', ['--force' => true]);
+            $this->call('db:seed', ['--class' => ReferenceDataSeeder::class, '--force' => true]);
+            $this->call('db:seed', ['--class' => UserSeeder::class, '--force' => true]);
+            $this->call('db:seed', ['--class' => InterventionSeeder::class, '--force' => true]);
+            $quarter = (int) ceil(now()->month / 3);
+            DistributionCycle::updateOrCreate(['code' => now()->year.'-Q'.$quarter], [
+                'label' => now()->year."-Q{$quarter} Claiming", 'schedule_date' => today()->addWeek(),
+                'venue' => 'OMAG Bontoc Covered Court', 'status' => DistributionCycle::STATUS_ONGOING,
+            ]);
+            Disaster::firstOrCreate(['name' => 'Typhoon Kristine'], ['occurred_on' => today()->subDays(10)]);
+            $this->info('Story demo is ready. Start as Encoder_03: Upload Excel (the DA masterlist).');
 
             return self::SUCCESS;
         }
