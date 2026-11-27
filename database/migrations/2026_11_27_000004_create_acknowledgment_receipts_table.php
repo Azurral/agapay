@@ -24,7 +24,7 @@ return new class extends Migration
             $table->foreignId('received_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('received_at')->nullable();
             $table->timestamps();
-            $table->unique(['distribution_cycle_id', 'intervention_id']);
+            $table->unique(['distribution_cycle_id', 'intervention_id'], 'ar_cycle_program_unique');   // MySQL: names up to 64 characters
         });
     }
 

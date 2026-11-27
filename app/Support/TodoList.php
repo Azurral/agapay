@@ -52,7 +52,7 @@ final class TodoList
             }
         }
 
-        $requests = AssistanceRequest::with(['beneficiary:id,first_name,middle_name,last_name,suffix', 'intervention:id,source,name'])
+        $requests = AssistanceRequest::with(['beneficiary', 'intervention:id,source,name'])
             ->whereIn('status', AssistanceRequest::OPEN)->oldest()->oldest('id')->get()
             ->filter(fn (AssistanceRequest $r) => $r->isTurnOf($user));
         foreach ($requests as $request) {
