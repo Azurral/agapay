@@ -110,6 +110,15 @@ final class RowNormalizer
             }
         }
 
+        // The RSBSA masterlist's other columns, when the file has them (unreadable values are left blank).
+        $data['name_extension'] = ($raw['name_extension'] ?? null) !== null ? mb_substr($raw['name_extension'], 0, 10) : null;
+        $sex = mb_strtoupper(mb_substr((string) ($raw['sex'] ?? ''), 0, 1));
+        $data['sex'] = in_array($sex, ['M', 'F'], true) ? $sex : null;
+        foreach (['is_pwd', 'is_4ps', 'is_ip', 'is_arb'] as $flag) {
+            $answer = mb_strtolower((string) ($raw[$flag] ?? ''));
+            $data[$flag] = in_array($answer, ['yes', 'y', '1', 'true'], true) ? true : (in_array($answer, ['no', 'n', '0', 'false'], true) ? false : null);
+        }
+
         $this->intervention($raw, $data, $issues);
 
         foreach (self::MAX_LENGTHS as $field => $max) {

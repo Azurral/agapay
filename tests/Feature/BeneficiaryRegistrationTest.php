@@ -16,7 +16,7 @@ beforeEach(function () {
 it('shows the add beneficiary form to encoders and admins, without the RSBSA workflow', function (string $role) {
     $this->actingAs(userWithRole($role))->get('/beneficiaries/create')->assertOk()
         ->assertSee('ADD BENEFICIARY')
-        ->assertSeeInOrder(['First Name', 'Middle Name', 'Last Name', 'Birthdate', 'RSBSA No.', 'Add Beneficiary'])
+        ->assertSeeInOrder(['Surname', 'First Name', 'Middle Name', 'Date of Birth', 'RSBSA Number', 'Add Beneficiary'])
         ->assertDontSee('OMAG validation')
         ->assertDontSee('Pending RSBSA');
 })->with([Role::ADMIN, Role::ENCODER]);
@@ -116,4 +116,38 @@ it('has no RSBSA workflow routes left', function () {
     expect(Route::has('rsbsa.register'))->toBeFalse()
         ->and(Route::has('rsbsa.transition'))->toBeFalse()
         ->and(Permission::where('slug', 'rsbsa.process')->exists())->toBeFalse();
+});
+
+it('follows the RSBSA Enrollment Form: its parts in order, and keeps the form\'s extra answers', function () {
+    $this->actingAs(userWithRole(Role::ENCODER))->get('/beneficiaries/create')->assertOk()
+        ->assertSeeInOrder(['Part 1: Personal Information', 'Surname', 'First Name', 'Middle Name', 'Extension Name', 'Sex', 'Date of Birth', 'Place of Birth',
+            'Permanent Address', 'Mother&#039;s Maiden Name', 'Civil Status', 'Religion', 'Highest Formal Education', 'RSBSA Number', '4Ps Beneficiary',
+            'Part 2: Livelihood Profile', 'Farmer', 'Agri-Youth', 'Part 3: Farm Parcel Information', 'Total Parcel Area', 'Farm Type',
+            'Agrarian Reform Beneficiary (ARB)', 'Proof of Land Ownership', 'Proof of Identity', 'Part 4: Consent Declaration'], false);
+
+    $this->post('/beneficiaries', validRegistration([
+        'name_extension' => 'Jr.', 'sex' => 'M', 'place_of_birth' => 'Bontoc', 'civil_status' => 'married', 'spouse_name' => 'Maria Dela Cruz',
+        'religion' => 'christianity', 'education' => 'college', 'is_pwd' => '0', 'is_4ps' => '1', 'is_ip' => '1', 'ip_group' => 'Bontoc',
+        'livelihood' => 'farmer', 'farm_type' => 'rainfed_upland', 'is_organic' => '0', 'is_arb' => '1', 'tenure' => 'registered_owner',
+        'ownership_document' => 'tax_declaration',
+    ]))->assertSessionHasNoErrors();
+
+    $juan = Beneficiary::latest('id')->firstOrFail();
+    expect($juan)->sex->toBe('M')->civil_status->toBe('married')->is_4ps->toBeTrue()->is_pwd->toBeFalse()->is_arb->toBeTrue()
+        ->farm_type->toBe('rainfed_upland')->tenure->toBe('registered_owner')
+        ->and($juan->fullName())->toBe('Juan Abenoja Dela Cruz Jr.');
+
+    $this->post('/beneficiaries', validRegistration(['first_name' => 'Pedro', 'sex' => 'X', 'farm_type' => 'swamp']))
+        ->assertSessionHasErrors(['sex' => 'Choose Male or Female.', 'farm_type' => 'Choose a farm type from the list.']);
+});
+
+it('prints the profile in the RSBSA Enrollment Form layout', function () {
+    $this->actingAs(userWithRole(Role::ENCODER))->post('/beneficiaries', validRegistration(['sex' => 'F', 'livelihood' => 'farmer', 'is_arb' => '1']));
+    $farmer = Beneficiary::latest('id')->firstOrFail();
+
+    $this->get(route('beneficiaries.show', $farmer))->assertSee(route('beneficiaries.rsbsa-form', $farmer), false);
+    $this->get(route('beneficiaries.rsbsa-form', $farmer))->assertOk()->assertHeader('content-type', 'application/pdf');
+    $html = view('beneficiaries.rsbsa-form', ['beneficiary' => $farmer])->render();
+    expect($html)->toContain('RSBSA Enrollment Form')->toContain('PART 1: PERSONAL INFORMATION')->toContain('PART 3: FARM PARCEL INFORMATION')
+        ->toContain('☒ Female')->toContain('☐ Male')->toContain('Republic of the Philippines');
 });

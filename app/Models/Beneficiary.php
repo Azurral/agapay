@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\DB;
     'farm_latitude', 'farm_longitude',
     'valid_id_type', 'valid_id_number', 'valid_id_photo', 'verification_status', 'verified_by', 'verified_at', 'rejection_reason',
     'rsbsa_id_photo', 'valid_id_sha256', 'rsbsa_id_sha256', 'id_checks', 'valid_id_key',
+    // The RSBSA Enrollment Form (revised 01-2024) fields.
+    'name_extension', 'sex', 'place_of_birth', 'mother_maiden_name', 'civil_status', 'spouse_name', 'religion', 'education',
+    'is_pwd', 'is_4ps', 'is_ip', 'ip_group', 'organization', 'livelihood',
+    'farm_type', 'is_organic', 'is_arb', 'within_ancestral_domain', 'tenure', 'ownership_document',
 ])]
 class Beneficiary extends Model
 {
@@ -37,6 +41,33 @@ class Beneficiary extends Model
     }
 
     /** Valid IDs accepted for a walk-in registration (slug => label). */
+    /** The choices of the RSBSA Enrollment Form (revised 01-2024; manuscript Appendix B), in its own words. */
+    public const SEXES = ['M' => 'Male', 'F' => 'Female'];
+
+    public const CIVIL_STATUSES = ['single' => 'Single', 'married' => 'Married', 'widowed' => 'Widow/er', 'separated' => 'Legally Separated'];
+
+    public const RELIGIONS = ['christianity' => 'Christianity', 'islam' => 'Islam', 'others' => 'Others', 'none' => 'None'];
+
+    public const EDUCATIONS = [
+        'pre_school' => 'Pre-school', 'elementary' => 'Elementary', 'high_school' => 'High School (non K-12)',
+        'junior_high' => 'Junior High School (K-12)', 'senior_high' => 'Senior High School (K-12)', 'college' => 'College',
+        'vocational' => 'Vocational', 'post_graduate' => 'Post-graduate', 'none' => 'None',
+    ];
+
+    public const LIVELIHOODS = ['farmer' => 'Farmer', 'farm_worker' => 'Farm Worker', 'fisher' => 'Fisher', 'agri_youth' => 'Agri-Youth'];
+
+    public const FARM_TYPES = ['irrigated' => 'Irrigated', 'rainfed_upland' => 'Rainfed Upland', 'rainfed_lowland' => 'Rainfed Lowland',
+        'urban' => 'Urban/Peri-Urban', 'na' => 'Not Applicable'];
+
+    public const TENURES = ['registered_owner' => 'Registered Owner', 'tenant' => 'Tenant', 'lessee' => 'Lessee', 'others' => 'Others'];
+
+    public const OWNERSHIP_DOCUMENTS = [
+        'clt' => 'Certificate of Land Transfer', 'ep' => 'Emancipation Patent', 'icloa' => 'Individual Certificate of Land Ownership Award (CLOA)',
+        'ccloa' => 'Collective CLOA', 'co_cloa' => 'Co-ownership CLOA', 'sales_patent' => 'Agricultural sales patent', 'homestead' => 'Homestead patent',
+        'free_patent' => 'Free Patent', 'title' => 'Certificate of Title or Regular Title', 'cadt' => 'Certificate of Ancestral Domain Title',
+        'calt' => 'Certificate of Ancestral Land Title', 'tax_declaration' => 'Tax Declaration', 'others' => 'Others (e.g. Barangay Certification)',
+    ];
+
     public const VALID_IDS = [
         'philsys' => 'PhilSys National ID',
         'voters' => "Voter's ID",
@@ -189,7 +220,9 @@ class Beneficiary extends Model
     {
         // The contact number is encrypted in the database with the server's APP_KEY (privacy on the cloud copy).
         return ['birthdate' => 'date', 'consent_confirmed_at' => 'datetime', 'contact_number' => 'encrypted',
-            'valid_id_number' => 'encrypted', 'verified_at' => 'datetime', 'id_checks' => 'array'];
+            'valid_id_number' => 'encrypted', 'verified_at' => 'datetime', 'id_checks' => 'array',
+            'is_pwd' => 'boolean', 'is_4ps' => 'boolean', 'is_ip' => 'boolean', 'is_organic' => 'boolean', 'is_arb' => 'boolean',
+            'within_ancestral_domain' => 'boolean'];
     }
 
     /** Keyed fingerprint of an ID (type + number, ignoring case, dashes and spaces), searchable while the number is encrypted. */
@@ -309,7 +342,7 @@ class Beneficiary extends Model
 
     public function fullName(): string
     {
-        return trim(preg_replace('/\s+/', ' ', "{$this->first_name} {$this->middle_name} {$this->last_name}"));
+        return trim(preg_replace('/\s+/', ' ', "{$this->first_name} {$this->middle_name} {$this->last_name} {$this->name_extension}"));
     }
 
     public function age(): int

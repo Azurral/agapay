@@ -26,6 +26,13 @@ final class ColumnMapper
         'quantity' => ['qty', 'quantity'],
         'cycle' => ['cycle', 'batch', 'batch cycle'],
         'date_distributed' => ['date distributed', 'date released', 'date given', 'distribution date'],
+        // The RSBSA masterlist's other columns (manuscript Appendix C), kept with the profile when present.
+        'name_extension' => ['suffix', 'extension', 'ext name', 'extn name', 'extension name', 'name extension', 'suffix and extension'],
+        'sex' => ['sex', 'gender'],
+        'is_pwd' => ['pwd', 'person with disability'],
+        'is_4ps' => ['4ps', '4ps beneficiary'],
+        'is_ip' => ['indigenous', 'indigenous people', 'ip icc'],
+        'is_arb' => ['arb', 'agrarian reform beneficiary'],
     ];
 
     public const LABELS = [
@@ -33,6 +40,7 @@ final class ColumnMapper
         'birthdate' => 'Birthdate', 'address' => 'Address', 'sitio' => 'Address', 'house_no' => 'House No.', 'street' => 'Street', 'barangay' => 'Barangay', 'contact_number' => 'Contact No.',
         'farm_area_ha' => 'Farm Area', 'crop_type' => 'Crop Type', 'rsbsa_number' => 'RSBSA No.',
         'intervention' => 'Intervention', 'quantity' => 'Quantity', 'cycle' => 'Cycle', 'date_distributed' => 'Date Distributed',
+        'name_extension' => 'Extension Name', 'sex' => 'Sex', 'is_pwd' => 'PWD', 'is_4ps' => '4Ps', 'is_ip' => 'Indigenous', 'is_arb' => 'ARB',
     ];
 
     public const HEADER_SCAN_ROWS = 15;

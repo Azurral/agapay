@@ -22,8 +22,15 @@
                 <span>{{ $p['claimed'] }} claimed</span>
                 <span>{{ $p['to_claim'] }} to claim</span>
                 @can('reports.generate')
-                    <a href="{{ route('claiming.sheet', [$cycle, 'intervention' => $p['intervention']->id]) }}" target="_blank"
-                       class="border-gradient pill-button rounded-[50px] py-[6px] text-center text-[13px] font-bold">Print acknowledgment sheet</a>
+                    <div class="flex flex-col gap-[4px]">
+                        <a href="{{ route('claiming.sheet', [$cycle, 'intervention' => $p['intervention']->id]) }}" target="_blank"
+                           class="border-gradient pill-button rounded-[50px] py-[6px] text-center text-[13px] font-bold">Print acknowledgment sheet</a>
+                        {{-- The lists in the offices' formats (manuscript Appendix C). --}}
+                        <span class="flex justify-center gap-[10px] text-[12px] font-bold">
+                            <a href="{{ route('claiming.list', [$cycle, 'final', 'intervention' => $p['intervention']->id]) }}" class="text-brand hover:underline">Final List (.xlsx)</a>
+                            <a href="{{ route('claiming.list', [$cycle, 'unclaimed', 'intervention' => $p['intervention']->id]) }}" class="text-brand hover:underline">Unclaimed (.xlsx)</a>
+                        </span>
+                    </div>
                 @else
                     <span></span>
                 @endcan

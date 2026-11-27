@@ -20,6 +20,11 @@
 
     {{-- Figma 329:3398 household banner --}}
     <x-ui.card title="Beneficiary Profile" class="pb-[14px]">
+        <x-slot:actions>
+            {{-- The profile in the RSBSA Enrollment Form's layout (manuscript Appendix B), to keep or send to DA. --}}
+            <a href="{{ route('beneficiaries.rsbsa-form', $beneficiary) }}" target="_blank"
+               class="border-gradient pill-button -mt-[6px] inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Print RSBSA Form</a>
+        </x-slot:actions>
         <p @class([
             'mt-[13px] flex min-h-[59px] items-center rounded-[15px] border-4 px-[22px] py-[8px] text-[20px] font-bold leading-[26px]',
             'border-bad' => $others->isNotEmpty(),

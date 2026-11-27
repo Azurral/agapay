@@ -1,101 +1,130 @@
+@php
+    // DA's "Acknowledgment Receipt Form (Individual)" (manuscript Appendix C): one page per barangay, DA's columns.
+    $receipt ??= null;
+    $isDa = $intervention->source === 'da';
+    $byBarangay = $records->groupBy(fn ($r) => $r->beneficiary->barangay?->name ?? 'No barangay');
+    if ($byBarangay->isEmpty()) {
+        $byBarangay = collect(['—' => collect()]);
+    }
+    $stamp = fn ($user, $at) => $user && $at ? 'Signed in AGAPAY by '.($user->name ?: $user->username).' on '.$at->format('M j, Y g:i A') : null;
+    $signers = [
+        ['Signed by', 'Office of the Municipal Agriculturist (OMAG)', $stamp($receipt?->omagSigner, $receipt?->omag_signed_at)],
+        ...($isDa ? [['Signed by', 'APCO (Agricultural Program Coordinating Officer)', $stamp($receipt?->apcoSigner, $receipt?->apco_signed_at)]] : []),
+        ['Received by', $isDa ? 'Department of Agriculture (DA)' : 'Municipal Government of Bontoc (LGU)', $stamp($receipt?->receiver, $receipt?->received_at)],
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <title>Acknowledgment Receipt</title>
     <style>
-        @page { margin: 30px 34px 46px; }
-        body { font-family: 'DejaVu Sans', sans-serif; font-size: 9.5px; color: #111; }
-        .gov { text-align: center; line-height: 1.35; }
-        .gov .small { font-size: 9px; }
-        .gov .office { font-size: 11px; font-weight: bold; }
-        h1 { text-align: center; font-size: 15px; letter-spacing: 1px; margin: 12px 0 2px; }
-        .meta { width: 100%; margin-top: 8px; font-size: 10px; }
-        .meta td { padding: 2px 0; }
-        .note { margin-top: 6px; font-size: 9px; color: #333; }
-        table.rows { width: 100%; border-collapse: collapse; margin-top: 8px; }
-        .rows th, .rows td { border: 0.8px solid #000; padding: 5px 4px; vertical-align: middle; }
-        .rows th { background: #eee; font-size: 9px; text-align: left; }
-        .rows td.sig { height: 26px; width: 150px; }
+        @page { margin: 26px 28px 40px; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 8.5px; color: #111; }
+        h1 { text-align: center; font-size: 12px; margin: 4px 0 2px; }
+        .meta { width: 100%; margin-top: 4px; font-size: 9px; }
+        .meta td { padding: 1px 0; }
+        .note { margin-top: 3px; font-size: 8px; color: #333; }
+        table.rows { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        .rows th, .rows td { border: 0.8px solid #000; padding: 4px 3px; vertical-align: middle; }
+        .rows th { background: #eee; font-size: 7.5px; text-align: center; }
+        .rows td.sig { height: 24px; width: 110px; }
         .rows tr { page-break-inside: avoid; }
-        .num { text-align: right; }
-        .signs { width: 100%; margin-top: 26px; }
-        .signs td { width: 33%; padding: 0 10px; vertical-align: bottom; text-align: center; font-size: 9.5px; }
-        .line { border-top: 0.8px solid #000; margin-top: 30px; padding-top: 2px; font-weight: bold; }
-        .footer { position: fixed; bottom: -30px; left: 0; right: 0; font-size: 8px; color: #666; }
+        .c { text-align: center; }
+        .signs { width: 100%; margin-top: 22px; }
+        .signs td { padding: 0 10px; vertical-align: bottom; text-align: center; font-size: 8.5px; }
+        .line { border-top: 0.8px solid #000; margin-top: 26px; padding-top: 2px; font-weight: bold; }
+        .footer { position: fixed; bottom: -26px; left: 0; right: 0; font-size: 7.5px; color: #666; }
+        .page { page-break-after: always; }
+        .page:last-child { page-break-after: auto; }
     </style>
 </head>
 <body>
-    <div class="footer">Printed from AGAPAY on {{ now()->format('M j, Y g:i A') }} · {{ $cycle->code }} · {{ strtoupper($intervention->source) }} - {{ $intervention->name }}</div>
+    <div class="footer">Printed from AGAPAY on {{ now()->format('M j, Y g:i A') }} · {{ $cycle->code }} · {{ strtoupper($intervention->source) }} - {{ $intervention->name }} · in the format of DA's Acknowledgment Receipt Form (Individual)</div>
 
-    <x-doc.gov-header />
-    <h1>ACKNOWLEDGMENT RECEIPT</h1>
+    @foreach ($byBarangay as $barangay => $rows)
+        <div class="page">
+            <x-doc.gov-header />
+            <h1>Acknowledgment Receipt Form (Individual)</h1>
+            @if ($isDa)
+                <p class="note" style="text-align: center; margin-top: 0;">Department of Agriculture – Regional Field Office, Cordillera Administrative Region program</p>
+            @endif
 
-    <table class="meta">
-        <tr>
-            <td><b>Program:</b> {{ $intervention->source === 'da' ? 'DA' : 'LGU' }} - {{ $intervention->name }}</td>
-            <td><b>Cycle:</b> {{ $cycle->label }} ({{ $cycle->code }})</td>
-        </tr>
-        <tr>
-            <td><b>Claiming date:</b> {{ $cycle->claimingLabel() }}</td>
-            <td><b>Venue:</b> {{ $cycle->venue ?: '________________________' }}</td>
-        </tr>
-    </table>
-    <p class="note">I acknowledge receipt of the item / assistance stated below from the Office of the Municipal Agriculturist, Bontoc.
-        Each farmer signs (or affixes a thumbmark) personally upon receiving; claims by another person are not accepted.</p>
-
-    <table class="rows">
-        <thead>
-            <tr>
-                <th style="width: 22px">No.</th>
-                <th>Name of Farmer</th>
-                <th style="width: 78px">RSBSA No.</th>
-                <th style="width: 72px">Barangay</th>
-                <th style="width: 60px" class="num">Quantity</th>
-                <th style="width: 62px">Date Received</th>
-                <th>Signature / Thumbmark</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($records as $record)
+            <table class="meta">
                 <tr>
-                    <td class="num">{{ $loop->iteration }}</td>
-                    <td>{{ $record->beneficiary->fullName() }}</td>
-                    <td>{{ $record->beneficiary->rsbsaDisplay() }}</td>
-                    <td>{{ $record->beneficiary->barangay?->name }}</td>
-                    <td class="num">{{ $record->quantityDisplay() }}</td>
-                    <td>{{ $record->isClaimed() ? $record->date_distributed?->format('M j, Y') : '' }}</td>
-                    <td class="sig"></td>
+                    <td style="width: 50%"><b>PROVINCE:</b> MOUNTAIN PROVINCE</td>
+                    <td><b>Program:</b> {{ $isDa ? 'DA' : 'LGU' }} - {{ $intervention->name }} · {{ $cycle->label }} ({{ $cycle->code }})</td>
                 </tr>
-            @empty
-                <tr><td colspan="7">No farmer is listed for this program in this cycle.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+                <tr>
+                    <td><b>MUNICIPALITY:</b> BONTOC &nbsp; &nbsp; <b>BARANGAY:</b> {{ mb_strtoupper($barangay) }}</td>
+                    <td><b>Claiming date:</b> {{ $cycle->claimingLabel() }} &nbsp; <b>Venue:</b> {{ $cycle->venue ?: '____________________' }}</td>
+                </tr>
+            </table>
+            <p class="note">I acknowledge receipt of the item / assistance stated below. Each farmer signs (or affixes a thumbmark) personally upon receiving.</p>
 
-    {{-- Each office's signature: signed in AGAPAY by the account, name and time (panel, Dec 4), or a blank line still
-         to be signed. A DA program's AR goes OMAG → APCO → DA; an LGU program's OMAG → LGU. --}}
-    @php
-        $receipt ??= null;
-        $isDa = $intervention->source === 'da';
-        $stamp = fn ($user, $at) => $user && $at ? 'Signed in AGAPAY by '.($user->name ?: $user->username).' on '.$at->format('M j, Y g:i A') : null;
-        $signers = [
-            ['Signed by', 'Office of the Municipal Agriculturist (OMAG)', $stamp($receipt?->omagSigner, $receipt?->omag_signed_at)],
-            ...($isDa ? [['Signed by', 'APCO (Agricultural Program Coordinating Officer)', $stamp($receipt?->apcoSigner, $receipt?->apco_signed_at)]] : []),
-            ['Received by', $isDa ? 'Department of Agriculture (DA)' : 'Municipal Government of Bontoc (LGU)', $stamp($receipt?->receiver, $receipt?->received_at)],
-        ];
-    @endphp
-    <table class="signs">
-        <tr>
-            @foreach ($signers as [$role, $office, $signed])
-                <td>
-                    @if ($signed)
-                        <div style="font-size: 8.5px; color: #11692e; font-weight: bold;">{{ $signed }}</div>
-                    @endif
-                    <div class="line">{{ $role }}</div>{{ $office }}
-                </td>
-            @endforeach
-        </tr>
-    </table>
+            <table class="rows">
+                <thead>
+                    <tr>
+                        <th rowspan="2" style="width: 20px">NO.</th>
+                        <th rowspan="2" style="width: 90px">SYSTEM GENERATED RSBSA NUMBER</th>
+                        <th colspan="3">NAME</th>
+                        <th rowspan="2" style="width: 58px">Date of Birth (YYYY-MM-DD)</th>
+                        <th rowspan="2" style="width: 58px">Farm Location (Barangay)</th>
+                        <th rowspan="2" style="width: 34px">Gender (M/F)</th>
+                        <th rowspan="2" style="width: 28px">ARB (Y/N)</th>
+                        <th rowspan="2" style="width: 78px">Name of Intervention/ Variety</th>
+                        <th rowspan="2" style="width: 34px">Lot No. if applicable</th>
+                        <th rowspan="2" style="width: 46px">No. of Kgs/ bags/ heads</th>
+                        <th rowspan="2" style="width: 50px">Date Received</th>
+                        <th rowspan="2">SIGNATURE</th>
+                    </tr>
+                    <tr>
+                        <th style="width: 74px">Last Name + Suffix</th>
+                        <th style="width: 66px">First Name</th>
+                        <th style="width: 60px">Middle Name</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rows as $record)
+                        @php($farmer = $record->beneficiary)
+                        <tr>
+                            <td class="c">{{ $loop->iteration }}</td>
+                            <td>{{ $farmer->rsbsaDisplay() }}</td>
+                            <td>{{ trim($farmer->last_name.' '.$farmer->name_extension) }}</td>
+                            <td>{{ $farmer->first_name }}</td>
+                            <td>{{ $farmer->middle_name }}</td>
+                            <td class="c">{{ $farmer->birthdate?->format('Y-m-d') }}</td>
+                            <td>{{ $farmer->barangay?->name }}</td>
+                            <td class="c">{{ $farmer->sex }}</td>
+                            <td class="c">{{ $farmer->is_arb === null ? '' : ($farmer->is_arb ? 'Y' : 'N') }}</td>
+                            <td>{{ $intervention->name }}</td>
+                            <td></td>
+                            <td class="c">{{ $record->quantityDisplay() }}</td>
+                            <td class="c">{{ $record->isClaimed() ? $record->date_distributed?->format('Y-m-d') : '' }}</td>
+                            <td class="sig"></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="14">No farmer is listed for this program in this cycle.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            @if ($loop->last)
+                {{-- Each office's signature: signed in AGAPAY by the account, name and time (panel, Dec 4), or a line still to sign. --}}
+                <table class="signs">
+                    <tr>
+                        @foreach ($signers as [$role, $office, $signed])
+                            <td>
+                                @if ($signed)
+                                    <div style="font-size: 8px; color: #11692e; font-weight: bold;">{{ $signed }}</div>
+                                @endif
+                                <div class="line">{{ $role }}</div>{{ $office }}
+                            </td>
+                        @endforeach
+                    </tr>
+                </table>
+            @endif
+        </div>
+    @endforeach
 </body>
 </html>

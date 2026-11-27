@@ -46,7 +46,7 @@ class AcknowledgmentReceiptController extends Controller
         $data = app(ClaimingController::class)->sheetData($receipt->cycle, $receipt->intervention);
 
         return Pdf::loadView('claiming.sheet', [...$data, 'receipt' => $receipt->load(['omagSigner', 'apcoSigner', 'receiver'])])
-            ->setPaper('a4', 'portrait')
+            ->setPaper('a4', 'landscape')
             ->stream("Acknowledgment-{$receipt->cycle->code}-".str($receipt->intervention->name)->slug().'.pdf');
     }
 

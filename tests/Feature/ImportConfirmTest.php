@@ -142,3 +142,16 @@ it('keeps confirming to the uploader', function () {
     $this->actingAs($this->admin)->post(route('import.confirm', $batch), ['consent' => '1'])->assertNotFound();
     expect($batch->fresh()->status)->toBe(ImportBatch::STAGED);
 });
+
+it("keeps the RSBSA masterlist's sex, extension name, PWD, 4Ps, indigenous and ARB columns", function () {
+    $batch = uploadRows([
+        ['Last Name', 'First Name', 'Middle Name', 'Suffix', 'Birthdate', 'Sex', 'Barangay', 'RSBSA No.', '4Ps', 'Indigenous', 'PWD', 'ARB'],
+        ['Fagyao', 'Bryan', 'Lacwasan', 'Jr', '1980-03-15', 'MALE', 'Samoki', 'RSBSA-0950', 'Yes', 'Y', 'No', 'N'],
+        ['Kiwang', 'Joy', null, null, '1985-07-01', 'F', 'Samoki', null, null, null, null, null],
+    ]);
+    $this->post(route('import.confirm', $batch), ['consent' => '1'])->assertSessionHasNoErrors();
+
+    expect(Beneficiary::where('rsbsa_number', 'RSBSA-0950')->sole())
+        ->name_extension->toBe('Jr')->sex->toBe('M')->is_4ps->toBeTrue()->is_ip->toBeTrue()->is_pwd->toBeFalse()->is_arb->toBeFalse()
+        ->and(Beneficiary::where('first_name', 'Joy')->sole())->sex->toBe('F')->is_4ps->toBeNull();
+});

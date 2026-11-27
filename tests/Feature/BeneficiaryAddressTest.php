@@ -58,7 +58,7 @@ it('requires the sitio and a farm area in hectares', function () {
 
 it('shows the address parts, the locked town and the farm area on the form', function () {
     $this->actingAs(userWithRole(Role::ENCODER))->get('/beneficiaries/create')
-        ->assertSeeInOrder(['House/Lot No.', 'Street', 'Sitio/Purok', 'Barangay', 'Municipality', 'Province', 'Region', 'Farm Area (ha)'])
+        ->assertSeeInOrder(['House/Lot/Bldg No.', 'Street/Subdivision', 'Sitio/Purok', 'Barangay', 'City/Municipality', 'Province', 'Region', 'Total Parcel Area (ha)'])
         ->assertSee('value="Bontoc"', false)
         ->assertSee('value="Mountain Province"', false)
         ->assertDontSee('Farm Location');

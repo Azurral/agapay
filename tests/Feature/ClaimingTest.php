@@ -1,5 +1,6 @@
 <?php
 
+use App\Exports\DaFormatListExport;
 use App\Http\Controllers\ClaimingController;
 use App\Models\AuditLog;
 use App\Models\DistributionCycle;
@@ -108,9 +109,12 @@ it('prints an acknowledgment sheet with a signature line for each farmer', funct
 
     $response->assertOk()->assertHeader('content-type', 'application/pdf');
     $html = view('claiming.sheet', app(ClaimingController::class)->sheetData($this->q3, q3Record('Carlos')->intervention))->render();
-    expect($html)->toContain('ACKNOWLEDGMENT RECEIPT')
-        ->toContain('Carlos Ibanez')->toContain('RSBSA-0099')
-        ->toContain('Signature / Thumbmark')
+    // DA's "Acknowledgment Receipt Form (Individual)" (manuscript Appendix C): DA's columns, one page per barangay.
+    expect($html)->toContain('Acknowledgment Receipt Form (Individual)')
+        ->toContain('Ibanez')->toContain('Carlos')->toContain('RSBSA-0099')
+        ->toContain('SYSTEM GENERATED RSBSA NUMBER')->toContain('Last Name + Suffix')->toContain('Date of Birth (YYYY-MM-DD)')
+        ->toContain('Gender (M/F)')->toContain('ARB (Y/N)')->toContain('Name of Intervention/ Variety')->toContain('SIGNATURE')
+        ->toContain('<b>BARANGAY:</b> BONTOC ILI')
         ->toContain('Republic of the Philippines')->toContain('Received by')->toContain('Department of Agriculture (DA)');
 });
 
@@ -128,4 +132,24 @@ it('keeps the signed sheet as proof of the release', function () {
 
     $this->get(route('claiming.show', $this->q3))->assertSee('signed.pdf');
     $this->get(route('claiming.signed.download', $sheet))->assertOk();
+});
+
+it("downloads DA-CAR's Final List of Beneficiaries and OMAG's Unclaimed list in their formats", function () {
+    $program = q3Record('Carlos')->intervention;
+    $this->actingAs($this->agritech)->get(route('claiming.show', $this->q3))
+        ->assertSee(route('claiming.list', [$this->q3, 'final', 'intervention' => $program->id]), false);
+
+    $final = (new DaFormatListExport('final', $this->q3, $program))->array();
+    expect($final[0][0])->toBe('Department of Agriculture - Cordillera Administrative Region')
+        ->and($final[1][0])->toBe('Final List of Beneficiaries')
+        ->and($final[4][0])->toBe('Province of Mountain Province')
+        ->and(array_slice($final[6], 0, 8))->toBe(['NO', 'SYSTEM GENERATED RSBSA NUMBER', 'LAST NAME', 'FIRST NAME', 'MIDDLE NAME', 'SUFFIX AND EXTENSION', 'BARANGAY', 'MUNICIPALITY'])
+        ->and(collect($final)->pluck(1))->toContain('RSBSA-0099');
+
+    $unclaimed = (new DaFormatListExport('unclaimed', $this->q3, $program))->array();
+    expect($unclaimed[0][0])->toStartWith('UNCLAIMED '.mb_strtoupper($program->name).' AS OF ')
+        ->and($unclaimed[2])->toBe(['NO.', 'RSBSA SYSTEM GENERATED NO.', 'FIRST NAME', 'MIDDLE NAME', 'LAST NAME', 'ADDRESS']);
+
+    $this->get(route('claiming.list', [$this->q3, 'unclaimed', 'intervention' => $program->id]))->assertOk()->assertDownload();
+    $this->get(route('claiming.list', [$this->q3, 'other', 'intervention' => $program->id]))->assertNotFound();
 });

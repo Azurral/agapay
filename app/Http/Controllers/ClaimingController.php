@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\InterventionRuleViolation;
+use App\Exports\DaFormatListExport;
 use App\Models\AcknowledgmentReceipt;
 use App\Models\Beneficiary;
 use App\Models\DamagePhoto;
@@ -22,6 +23,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -142,8 +145,17 @@ class ClaimingController extends Controller
         $intervention = Intervention::findOrFail((int) $request->query('intervention'));
         $data = $this->sheetData($cycle, $intervention);
 
-        return Pdf::loadView('claiming.sheet', $data)->setPaper('a4', 'portrait')
+        return Pdf::loadView('claiming.sheet', $data)->setPaper('a4', 'landscape')
             ->stream("Acknowledgment-{$cycle->code}-".str($intervention->name)->slug().'.pdf');
+    }
+
+    /** DA-CAR's "Final List of Beneficiaries" or OMAG's "Unclaimed ... as of" list of one program (manuscript Appendix C). */
+    public function list(Request $request, DistributionCycle $cycle, string $kind): BinaryFileResponse
+    {
+        $intervention = Intervention::findOrFail((int) $request->query('intervention'));
+        $name = ($kind === DaFormatListExport::FINAL ? 'Final-List' : 'Unclaimed').'-'.$cycle->code.'-'.str($intervention->name)->slug().'.xlsx';
+
+        return Excel::download(new DaFormatListExport($kind, $cycle, $intervention), $name);
     }
 
     /** @return array{cycle: DistributionCycle, intervention: Intervention, records: Collection<int, InterventionRecord>} */

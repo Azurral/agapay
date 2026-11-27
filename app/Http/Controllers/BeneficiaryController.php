@@ -9,9 +9,11 @@ use App\Models\DistributionCycle;
 use App\Models\InterventionRecord;
 use App\Models\Role;
 use App\Services\AuditLogger;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -39,6 +41,13 @@ class BeneficiaryController extends Controller
             'barangays' => Barangay::orderBy('name')->pluck('name', 'id'),
             'interventionOptions' => InterventionRecordController::interventionOptions(),
         ]);
+    }
+
+    /** The farmer's profile filled into the RSBSA Enrollment Form layout (manuscript Appendix B), as a PDF. */
+    public function rsbsaForm(Beneficiary $beneficiary): Response
+    {
+        return Pdf::loadView('beneficiaries.rsbsa-form', ['beneficiary' => $beneficiary->load('barangay')])->setPaper('a4', 'portrait')
+            ->stream('RSBSA-Enrollment-Form-'.str($beneficiary->fullName())->slug().'.pdf');
     }
 
     public function show(Request $request, Beneficiary $beneficiary): View

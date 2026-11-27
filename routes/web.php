@@ -81,6 +81,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/claiming/signed/{sheet}', [ClaimingController::class, 'downloadSigned'])->name('claiming.signed.download');
     });
     Route::get('/claiming/{cycle}/sheet', [ClaimingController::class, 'sheet'])->middleware('can:reports.generate')->name('claiming.sheet');
+    Route::get('/claiming/{cycle}/list/{kind}', [ClaimingController::class, 'list'])->whereIn('kind', ['final', 'unclaimed'])
+        ->middleware('can:reports.generate')->name('claiming.list');
     Route::post('/claiming/{cycle}/signed', [ClaimingController::class, 'storeSigned'])->middleware('can:interventions.claim')->name('claiming.signed');
     Route::middleware('can:interventions.validate')->group(function () {
         Route::post('/claiming/records/{record}/forward', [ClaimingController::class, 'forward'])->name('claiming.forward');
@@ -101,6 +103,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/validation-proofs/{proof}/file', [ValidationProofController::class, 'file'])
         ->middleware('can.any:beneficiaries.approve,interventions.validate')->name('validation-proofs.file');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-id', [WalkInApprovalController::class, 'rsbsaPhoto'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-id');
+    Route::get('/beneficiaries/{beneficiary}/rsbsa-form', [BeneficiaryController::class, 'rsbsaForm'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-form');
     Route::get('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'show'])->middleware('can:beneficiaries.view')->name('beneficiaries.show');
     Route::put('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'update'])->middleware('can:beneficiaries.manage')->name('beneficiaries.update');
 
