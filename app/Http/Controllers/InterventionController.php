@@ -142,7 +142,7 @@ class InterventionController extends Controller
             'stats' => app(AssistanceRequestStats::class)->build($filters),
             'requests' => AssistanceRequestStats::query($filters)
                 ->with(['beneficiary.barangay:id,name', 'intervention', 'disaster:id,name', 'record:id,claim_status', 'photos'])
-                ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest()->latest('id')
+                ->orderByRaw("CASE WHEN status IN ('pending', 'with_lgu', 'not_available', 'with_apco', 'returned', 'with_da') THEN 0 ELSE 1 END")->latest()->latest('id')
                 ->paginate(15)->withQueryString(),
             'disasters' => Disaster::orderByDesc('occurred_on')->orderByDesc('id')->pluck('name', 'id'),
             'interventions' => Intervention::orderBy('source')->orderBy('name')->get()->mapWithKeys(fn ($i) => [$i->id => $i->sourcedName()]),

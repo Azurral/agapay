@@ -70,7 +70,7 @@
 
     <x-ui.card title="Requests">
         <div class="mt-[12px] grid {{ $listCols }} pl-[4px] text-[13px] font-medium text-muted" aria-hidden="true">
-            <span>Filed</span><span>Farmer</span><span>Barangay</span><span>Program</span><span>Qty</span><span>Crisis</span><span class="text-center">Status</span><span>{{ $canDecide ? 'Decision' : 'Note' }}</span>
+            <span>Filed</span><span>Farmer</span><span>Barangay</span><span>Program</span><span>Qty</span><span>Crisis</span><span class="text-center">Status</span><span>Request</span>
         </div>
         <div class="divider mt-[8px]"></div>
         @forelse ($requests as $item)
@@ -93,22 +93,11 @@
                     @endif
                 </span>
                 <x-ui.status-chip :tone="$item->statusTone()" :pulse="$item->isPending()">{{ $item->statusLabel() }}</x-ui.status-chip>
-                @if ($canDecide && $item->isPending())
-                    <div class="flex items-center gap-[8px] pl-[12px]">
-                        <form method="POST" action="{{ route('assistance-requests.approve', $item) }}">
-                            @csrf
-                            <button type="submit" class="bg-brand-bar gradient-button h-[32px] rounded-[50px] px-[14px] text-[13px] font-bold text-white">Approve</button>
-                        </form>
-                        <form method="POST" action="{{ route('assistance-requests.deny', $item) }}" class="flex min-w-0 flex-1 items-center gap-[6px]">
-                            @csrf
-                            <input type="text" name="decision_note" maxlength="500" required placeholder="Reason to deny" aria-label="Reason to deny"
-                                   class="h-[32px] min-w-0 flex-1 rounded-[10px] border border-field bg-white px-[10px] text-[13px] font-medium outline-none placeholder:text-muted">
-                            <button type="submit" class="h-[32px] rounded-[50px] border-[1.5px] border-bad bg-white px-[12px] text-[13px] font-bold">Deny</button>
-                        </form>
-                    </div>
-                @else
-                    <span class="truncate pl-[12px] text-[13px] font-medium text-muted" title="{{ $item->decision_note ?? $item->reason }}">{{ $item->decision_note ?? $item->reason ?? '—' }}</span>
-                @endif
+                {{-- Each request moves between offices on its own page (stepper, the office's step, messages). --}}
+                <span class="flex items-center gap-[10px] truncate pl-[12px] text-[13px] font-medium text-muted">
+                    <a href="{{ route('assistance-requests.show', $item) }}" class="shrink-0 font-bold text-brand hover:underline">Open &rsaquo;</a>
+                    <span class="truncate" title="{{ $item->decision_note ?? $item->reason }}">{{ $item->decision_note ?? $item->reason ?? '—' }}</span>
+                </span>
             </div>
         @empty
             <p class="py-[12px] pl-[4px] text-[13px] font-bold">No requests match these filters.</p>

@@ -39,7 +39,7 @@ final class DashboardOverview
                 'cycle' => $cycle?->code,
                 'claimed' => array_sum(array_column($programs, 'claimed')),
                 'assigned' => array_sum(array_column($programs, 'total')),
-                'pending_requests' => AssistanceRequest::where('status', AssistanceRequest::PENDING)->count(),
+                'pending_requests' => AssistanceRequest::whereIn('status', AssistanceRequest::OPEN)->count(),
                 'low_stock' => count(array_filter($stock, fn (array $item) => $item['low'])),
             ],
             'programs' => $programs,

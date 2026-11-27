@@ -11,6 +11,7 @@ use App\Models\DamagePhoto;
 use App\Models\Disaster;
 use App\Models\Intervention;
 use App\Services\AssistanceRequestService;
+use App\Services\RequestWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -38,22 +39,10 @@ class AssistanceRequestController extends Controller
     public function store(AssistanceRequestRequest $request): RedirectResponse
     {
         $filed = $this->requests->file($request->safe()->except(['photos']), $request->user(), $request->filled('disaster_id') ? $request->photoUploads() : []);
+        // The first step of its way between offices: OMAG is told to check it.
+        app(RequestWorkflow::class)->filed($filed, $request->user());
 
-        return redirect()->route('assistance-requests.create')->with('status', "Request filed for {$filed->beneficiary->fullName()}.");
-    }
-
-    public function approve(Request $request, AssistanceRequest $assistanceRequest): RedirectResponse
-    {
-        $approved = $this->requests->approve($assistanceRequest, $request->user());
-
-        return back()->with('status', "Approved: {$approved->auditRecordLabel()} added to {$approved->record->cycle->code}.");
-    }
-
-    public function deny(Request $request, AssistanceRequest $assistanceRequest): RedirectResponse
-    {
-        $denied = $this->requests->deny($assistanceRequest, (string) $request->input('decision_note', ''), $request->user());
-
-        return back()->with('status', "Denied: {$denied->auditRecordLabel()}.");
+        return redirect()->route('assistance-requests.create')->with('status', "Request filed for {$filed->beneficiary->fullName()}. OMAG checks it next.");
     }
 
     /** A photo of the damage on a request, from the private disk (signed-in users who can see requests only). */

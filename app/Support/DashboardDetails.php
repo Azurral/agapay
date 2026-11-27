@@ -47,7 +47,7 @@ final class DashboardDetails
             $details['programs'] = $cycle ? self::programs($cycle) : [];
         }
         if ($has('tile_requests')) {
-            $pending = AssistanceRequest::where('status', AssistanceRequest::PENDING);
+            $pending = AssistanceRequest::whereIn('status', AssistanceRequest::OPEN);
             $details['requests'] = [
                 'rows' => (clone $pending)->with(['beneficiary.barangay:id,name', 'intervention:id,source,name', 'crop:id,name', 'disaster:id,name'])
                     ->oldest()->oldest('id')->limit(self::REQUESTS)->get(),

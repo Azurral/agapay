@@ -25,6 +25,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RequestWorkflowController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SidebarController;
@@ -133,10 +134,17 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         ->middleware('can:interventions.view')->name('assistance-requests.export');
     Route::get('/assistance-requests/{assistanceRequest}/photos/{photo}', [AssistanceRequestController::class, 'photo'])
         ->middleware('can.any:interventions.view,requests.create')->name('assistance-requests.photo');
-    Route::middleware('can:requests.decide')->group(function () {
-        Route::post('/assistance-requests/{assistanceRequest}/approve', [AssistanceRequestController::class, 'approve'])->name('assistance-requests.approve');
-        Route::post('/assistance-requests/{assistanceRequest}/deny', [AssistanceRequestController::class, 'deny'])->name('assistance-requests.deny');
+    // A request's way between offices (panel, Dec 4): the list, its page, and the step of the office whose turn it is.
+    Route::middleware('can.any:interventions.view,requests.create')->group(function () {
+        Route::get('/requests', [RequestWorkflowController::class, 'index'])->name('assistance-requests.index');
+        Route::get('/assistance-requests/{assistanceRequest}', [RequestWorkflowController::class, 'show'])->name('assistance-requests.show');
     });
+    Route::post('/assistance-requests/{assistanceRequest}/forward', [RequestWorkflowController::class, 'forward'])->middleware('can:requests.forward')->name('assistance-requests.forward');
+    Route::post('/assistance-requests/{assistanceRequest}/decline', [RequestWorkflowController::class, 'decline'])->middleware('can:requests.forward')->name('assistance-requests.decline');
+    Route::post('/assistance-requests/{assistanceRequest}/lgu', [RequestWorkflowController::class, 'confirmLgu'])->middleware('can:requests.confirm_lgu')->name('assistance-requests.lgu');
+    Route::post('/assistance-requests/{assistanceRequest}/screen', [RequestWorkflowController::class, 'screen'])->middleware('can:requests.screen')->name('assistance-requests.screen');
+    Route::post('/assistance-requests/{assistanceRequest}/decide', [RequestWorkflowController::class, 'decide'])->middleware('can:requests.decide')->name('assistance-requests.decide');
+    Route::post('/assistance-requests/{assistanceRequest}/messages', [RequestWorkflowController::class, 'message'])->middleware('can:messages.post')->name('assistance-requests.message');
 
     Route::middleware('can:damage.create')->group(function () {
         Route::get('/damage-reports/create', [DamageReportController::class, 'create'])->name('damage.create');

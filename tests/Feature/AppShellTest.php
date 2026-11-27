@@ -254,7 +254,7 @@ it('highlights the menu item of the page that is open, and only that one', funct
     'admin on Export List' => [Role::ADMIN, '/export', 'Export List'],
     'agritech on File Crisis Report' => [Role::AGRITECH, '/damage-reports/create', 'File Crisis Report'],
     'admin on the LGU list' => [Role::ADMIN, '/interventions/lgu', 'LGU Intervention'],
-    'admin on the requests tab' => [Role::ADMIN, '/interventions/lgu?tab=requests', 'Requests'],
+    'admin on the requests list' => [Role::ADMIN, '/requests', 'Requests'],
 ]);
 
 it('names each page like the button or menu item that opens it', function (string $role, string $url, string $title) {

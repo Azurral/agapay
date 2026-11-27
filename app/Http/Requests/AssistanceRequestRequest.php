@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Beneficiary;
 use App\Models\Disaster;
 use App\Models\Intervention;
+use App\Models\Role;
 use App\Support\FarmPhotoCheck;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -26,7 +27,8 @@ class AssistanceRequestRequest extends FormRequest
 
         return [
             'beneficiary_id' => ['required', 'integer', Rule::exists('beneficiaries', 'id')->whereNull('deleted_at')],
-            'source' => ['required', 'string', Rule::in(Intervention::SOURCES)],
+            // A barangay files LGU requests only (Canva "Users"); DA programs come through OMAG.
+            'source' => ['required', 'string', Rule::in($this->user()?->office() === Role::OFFICE_BARANGAY ? [Intervention::SOURCE_LGU] : Intervention::SOURCES)],
             'intervention_id' => ['required', 'integer', Rule::exists('interventions', 'id')->where('source', $source)],
             'quantity' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'disaster_id' => ['nullable', 'integer', Rule::exists('disasters', 'id')],

@@ -55,19 +55,19 @@ function requestInput(array $overrides = []): array
     return $input;
 }
 
-it('lets encoders and agri techs file a request that waits for the administrator', function (string $username) {
+it('lets encoders and agri techs file a request that OMAG checks first', function (string $username) {
     $user = User::where('username', $username)->sole();
     $this->actingAs($user)->get('/assistance-requests/create')->assertOk()
         ->assertSeeInOrder(['New Assistance Request', 'Beneficiary:', 'Program:', 'Intervention Type:', 'Quantity', 'Crisis:', 'Crop:', 'Reason', 'File Request']);
 
     $this->post('/assistance-requests', requestInput())
         ->assertRedirect('/assistance-requests/create')
-        ->assertSessionHas('status', 'Request filed for Ana Dela Cruz.');
+        ->assertSessionHas('status', 'Request filed for Ana Dela Cruz. OMAG checks it next.');
 
     $request = AssistanceRequest::latest('id')->firstOrFail();
     expect($request)->status->toBe('pending')->created_by->toBe($user->id)->reason->toBe('Seedbed washed out')
         ->and(AuditLog::where('action', 'Added Assistance Request')->where('record_label', 'Ana Dela Cruz - Emergency Seedlings')->exists())->toBeTrue();
-    $this->get('/assistance-requests/create')->assertSeeInOrder(['Your recent requests', 'Ana Dela Cruz', 'Emergency Seedlings', 'Pending']);
+    $this->get('/assistance-requests/create')->assertSeeInOrder(['Your recent requests', 'Ana Dela Cruz', 'Emergency Seedlings', 'At OMAG']);
 })->with(['Encoder_03', 'Agritech_02']);
 
 it('checks the request form', function () {
@@ -88,15 +88,17 @@ it('keeps filing behind its permission', function () {
     $this->post('/assistance-requests', requestInput())->assertForbidden();
 });
 
-it('approves a request into a program record for the current cycle', function () {
+it('approves a request into a program record for the current cycle once it passes OMAG and LGU', function () {
     $this->actingAs($this->encoder)->post('/assistance-requests', requestInput());
     $request = AssistanceRequest::latest('id')->firstOrFail();
+    $lgu = User::where('username', 'LGU_01')->sole();
 
-    $this->actingAs($this->admin)->post(route('assistance-requests.approve', $request))
-        ->assertSessionHas('status', 'Approved: Ana Dela Cruz - Emergency Seedlings added to 2026-Q3.');
+    $this->actingAs($this->agritech)->post(route('assistance-requests.forward', $request))->assertSessionHasNoErrors();
+    $this->actingAs($lgu)->post(route('assistance-requests.lgu', $request), ['available' => 1])
+        ->assertSessionHas('status', 'Ana Dela Cruz - Emergency Seedlings: Approved.');
 
     $record = $request->fresh()->record;
-    expect($request->fresh())->status->toBe('approved')->decided_by->toBe($this->admin->id)->decided_at->not->toBeNull()
+    expect($request->fresh())->status->toBe('approved')->decided_by->toBe($lgu->id)->decided_at->not->toBeNull()
         ->and($record)->beneficiary_id->toBe(farmer('Ana', 'Dela Cruz')->id)
         ->distribution_cycle_id->toBe(DistributionCycle::current()->id)
         ->and((float) $record->quantity)->toBe(5.0)
@@ -106,35 +108,37 @@ it('approves a request into a program record for the current cycle', function ()
     expect($request->fresh()->statusLabel())->toBe('Released');
 });
 
-it('keeps a request pending when the program rules refuse it', function () {
+it('keeps a request with DA when the program rules refuse it', function () {
     $pedro = farmer('Pedro', 'Reyes');   // no RSBSA number
     $this->actingAs($this->encoder)->post('/assistance-requests', requestInput([
         'beneficiary_id' => $pedro->id, 'source' => 'da', 'intervention_id' => program('da', 'Certified Rice Seeds')->id,
     ]));
     $request = AssistanceRequest::latest('id')->firstOrFail();
+    $this->actingAs($this->agritech)->post(route('assistance-requests.forward', $request));
+    $this->actingAs(User::where('username', 'APCO_01')->sole())->post(route('assistance-requests.screen', $request), ['pass' => 1]);
 
-    $this->actingAs($this->admin)->from('/interventions/lgu?tab=requests')->post(route('assistance-requests.approve', $request))
-        ->assertSessionHasErrors(['request' => "Pedro Reyes has no RSBSA No. DA programs need one; LGU programs don't."]);
+    $this->actingAs(User::where('username', 'DA_01')->sole())->post(route('assistance-requests.decide', $request), ['approve' => 1])
+        ->assertSessionHasErrorsIn('workflow', ['request' => "Pedro Reyes has no RSBSA No. DA programs need one; LGU programs don't."]);
 
-    expect($request->fresh()->status)->toBe('pending');
+    expect($request->fresh()->status)->toBe('with_da');
 });
 
-it('denies a request only with a reason, once', function () {
+it('lets OMAG decline a request only with a reason, once', function () {
     $request = AssistanceRequest::where('status', 'pending')->firstOrFail();
 
-    $this->actingAs($this->admin)->post(route('assistance-requests.deny', $request), ['decision_note' => ' '])
-        ->assertSessionHasErrors(['decision_note' => 'Say why the request is denied.']);
-    $this->post(route('assistance-requests.deny', $request), ['decision_note' => 'Not a farmer in this barangay'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post(route('assistance-requests.decline', $request), ['note' => ' '])
+        ->assertSessionHasErrorsIn('workflow', ['note' => 'Say why OMAG declines the request.']);
+    $this->post(route('assistance-requests.decline', $request), ['note' => 'Not a farmer in this barangay'])->assertSessionHasNoErrors();
 
     expect($request->fresh())->status->toBe('denied')->decision_note->toBe('Not a farmer in this barangay');
-    $this->post(route('assistance-requests.approve', $request))->assertSessionHasErrors(['request' => 'This request was already decided.']);
+    $this->post(route('assistance-requests.forward', $request))->assertSessionHasErrorsIn('workflow', ['workflow' => 'This request was already decided.']);
 });
 
-it('lets only the administrator decide', function () {
+it('keeps each step behind its permission', function () {
     $request = AssistanceRequest::where('status', 'pending')->firstOrFail();
 
-    $this->actingAs($this->agritech)->post(route('assistance-requests.approve', $request))->assertForbidden();
-    $this->actingAs($this->encoder)->post(route('assistance-requests.deny', $request), ['decision_note' => 'x'])->assertForbidden();
+    $this->actingAs($this->agritech)->post(route('assistance-requests.decide', $request), ['approve' => 1])->assertForbidden();
+    $this->actingAs($this->encoder)->post(route('assistance-requests.decline', $request), ['note' => 'x'])->assertForbidden();
 });
 
 it('seeds requests across barangays and crises', function () {
@@ -165,16 +169,14 @@ it('counts requests per barangay, sitio, crisis and crop', function () {
         ->and(collect($filtered['barangays'])->sum('requests'))->toBe(3);
 });
 
-it('shows the requests tab with summaries and decision buttons', function () {
+it('shows the requests tab with summaries, each request opening its own page', function () {
+    $pending = AssistanceRequest::where('status', 'pending')->firstOrFail();
     $this->actingAs($this->admin)->get('/interventions/lgu?tab=requests')->assertOk()
         ->assertSee('href="'.route('interventions.lgu', ['tab' => 'requests']).'"', false)
         ->assertSeeInOrder(['Assistance Requests', 'Total Requests', '15', 'Pending', '9', 'Approved', '3', 'Denied', '3', 'Released', '1'])
         ->assertSeeInOrder(['By Barangay', 'Poblacion', 'By Sitio/Purok', 'By Crisis', 'Typhoon Cristina', 'By Crop', 'Requests'])
-        ->assertSee('Approve')->assertSee('name="decision_note"', false)
+        ->assertSee(route('assistance-requests.show', $pending), false)->assertDontSee('name="decision_note"', false)
         ->assertSee('+ New Request')->assertSee('Export as .xlsx');
-
-    $this->actingAs($this->agritech)->get('/interventions/lgu?tab=requests')->assertOk()
-        ->assertDontSee('name="decision_note"', false);
 
     $this->actingAs($this->admin)->get('/interventions/lgu?tab=requests&status=denied')
         ->assertSee('Federico Wasing')->assertDontSee('Lorna Reyes');

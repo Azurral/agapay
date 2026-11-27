@@ -84,12 +84,14 @@ it('fades the page between light and dark instead of flipping it at once', funct
 });
 
 it('slides messages in and lets only success messages fade away', function () {
-    $this->actingAs($this->admin)->post(route('assistance-requests.deny', AssistanceRequest::where('status', AssistanceRequest::PENDING)->first()), ['decision_note' => '']);
-    $error = $this->get('/interventions/lgu?tab=requests')->getContent();
+    $request = AssistanceRequest::where('status', AssistanceRequest::PENDING)->first();
+    $page = route('assistance-requests.show', $request);
+    $this->actingAs($this->admin)->from($page)->post(route('assistance-requests.decline', $request), ['note' => '']);
+    $error = $this->get($page)->getContent();
     expect($error)->toMatch('/class="flash [^"]*"[^>]*role="alert"/')->not->toContain('data-autohide');
 
-    $this->post(route('assistance-requests.deny', AssistanceRequest::where('status', AssistanceRequest::PENDING)->first()), ['decision_note' => 'No stock']);
-    expect($this->get('/interventions/lgu?tab=requests')->getContent())->toMatch('/class="flash [^"]*"[^>]*role="status" data-autohide/');
+    $this->from($page)->post(route('assistance-requests.decline', $request), ['note' => 'No stock']);
+    expect($this->get($page)->getContent())->toMatch('/class="flash [^"]*"[^>]*role="status" data-autohide/');
 });
 
 it('staggers the side panel items in', function () {

@@ -39,7 +39,7 @@ final class AssistanceRequestStats
         return [
             'totals' => [
                 'requests' => $requests->count(),
-                'pending' => $requests->where('status', AssistanceRequest::PENDING)->count(),
+                'pending' => $requests->whereIn('status', AssistanceRequest::OPEN)->count(),
                 'approved' => $requests->where('status', AssistanceRequest::APPROVED)->count(),
                 'denied' => $requests->where('status', AssistanceRequest::DENIED)->count(),
                 'released' => $requests->filter->isReleased()->count(),
@@ -66,7 +66,7 @@ final class AssistanceRequestStats
                 'name' => $name,
                 'requests' => $group->count(),
                 'farmers' => $farmers->count(),
-                'pending' => $group->where('status', AssistanceRequest::PENDING)->count(),
+                'pending' => $group->whereIn('status', AssistanceRequest::OPEN)->count(),
                 'approved' => $group->where('status', AssistanceRequest::APPROVED)->count(),
                 'denied' => $group->where('status', AssistanceRequest::DENIED)->count(),
                 'damaged_ha' => round($reports->sum(fn ($r) => (float) $r->total_area_ha + (float) $r->partial_area_ha), 2),

@@ -9,7 +9,7 @@ return [
     'consent_text' => 'The farmer has given consent for OMAG to record and use their personal information for agricultural programs and assistance, as stated in the privacy notice.',
     'import_consent_text' => 'The farmers in this file gave consent for OMAG to record and use their personal information for agricultural programs and assistance (for example on their RSBSA forms), as stated in the privacy notice.',
 
-    'version' => '0.19.0',
+    'version' => '0.19.1',
 
     // In-app updates of the office copy ("AGAPAY for Windows"): the Administrator sees "Update available" when GitHub
     // has a newer release. Off in a development copy, which is updated from the source code.
@@ -77,7 +77,7 @@ return [
         ]],
         ['label' => 'Requests & Programs', 'items' => [
             ['label' => 'New Request', 'route' => 'assistance-requests.create', 'icon' => 'plus', 'permission' => 'requests.create'],
-            ['label' => 'Requests', 'route' => 'interventions.lgu', 'query' => ['tab' => 'requests'], 'match' => ['tab' => 'requests'], 'icon' => 'task', 'permission' => 'interventions.view'],
+            ['label' => 'Requests', 'route' => 'assistance-requests.index', 'icon' => 'task', 'permission' => 'interventions.view'],
             ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
             ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'match' => ['tab' => null], 'icon' => 'report', 'permission' => 'interventions.view'],
             ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
