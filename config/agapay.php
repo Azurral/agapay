@@ -9,7 +9,7 @@ return [
     'consent_text' => 'The farmer has given consent for OMAG to record and use their personal information for agricultural programs and assistance, as stated in the privacy notice.',
     'import_consent_text' => 'The farmers in this file gave consent for OMAG to record and use their personal information for agricultural programs and assistance (for example on their RSBSA forms), as stated in the privacy notice.',
 
-    'version' => '0.19.5',
+    'version' => '0.19.6',
 
     // In-app updates of the office copy ("AGAPAY for Windows"): the Administrator sees "Update available" when GitHub
     // has a newer release. Off in a development copy, which is updated from the source code.
@@ -85,7 +85,7 @@ return [
         ]],
         ['label' => 'Claiming', 'items' => [
             ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
-            ['label' => 'Acknowledgment Receipts', 'route' => 'receipts.index', 'icon' => 'validation', 'permission' => 'ar.view'],
+            ['label' => 'Receipts (AR)', 'route' => 'receipts.index', 'icon' => 'validation', 'permission' => 'ar.view'],
         ]],
         ['label' => 'Crisis', 'items' => [
             ['label' => 'Crisis Reports', 'route' => 'damage.index', 'icon' => 'disaster', 'permission' => 'damage.view'],

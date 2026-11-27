@@ -27,7 +27,7 @@ final class TodoList
     ];
 
     private const RECEIPT_ACTIONS = [
-        AcknowledgmentReceipt::FARMERS => 'Upload the farmers\' signed sheet',
+        AcknowledgmentReceipt::FARMERS => 'Upload signed sheet',
         AcknowledgmentReceipt::OMAG => 'Sign the AR',
         AcknowledgmentReceipt::APCO => 'Sign the AR',
         AcknowledgmentReceipt::RECEIVE => 'Receive the AR',
