@@ -4,13 +4,17 @@ namespace App\Console\Commands;
 
 use App\Models\AcknowledgmentReceipt;
 use App\Models\AssistanceRequest;
+use App\Models\Barangay;
+use App\Models\Beneficiary;
 use App\Models\DamagePhoto;
 use App\Models\DistributionCycle;
+use App\Models\FarmerNeed;
 use App\Models\Intervention;
 use App\Models\SignedSheet;
 use App\Models\User;
 use App\Services\AcknowledgmentService;
 use App\Services\RequestWorkflow;
+use App\Services\RsbsaRequestWorkflow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -76,6 +80,21 @@ class DemoProcessCommand extends Command
                     $receipts->sign($receipt, $apco);
                 }
             });
+        }
+
+        // An RSBSA number request waiting for APCO, and a farmer needs survey to plan with.
+        $encoder = $user('Encoder_03');
+        $noNumber = Beneficiary::whereNull('rsbsa_number')->where('verification_status', Beneficiary::VERIFICATION_VERIFIED)->first();
+        if ($encoder && $noNumber) {
+            $this->attempt(fn () => app(RsbsaRequestWorkflow::class)->ask($noNumber, $encoder, 'Walk-in farmer; enrollment form printed from the profile.'));
+        }
+        $survey = [['Certified Rice Seeds', 'da', 'Samoki', 20], ['Certified Rice Seeds', 'da', 'Poblacion', 15], ['Emergency Seedlings', 'lgu', 'Bontoc Ili', 30],
+            ['Complete Fertilizer', 'da', 'Samoki', 10], [null, null, 'Poblacion', null]];
+        foreach ($survey as [$program, $source, $barangay, $quantity]) {
+            $intervention = $program ? Intervention::where(['source' => $source, 'name' => $program])->first() : null;
+            FarmerNeed::create(['year' => (int) now()->year + 1, 'barangay_id' => Barangay::where('name', $barangay)->value('id'), 'need' => $intervention?->name ?? 'Hand tractor',
+                'intervention_id' => $intervention?->id, 'quantity' => $quantity, 'source' => $program ? 'survey' : 'barangay_meeting',
+                'surveyed_on' => today(), 'recorded_by' => $encoder?->id]);
         }
 
         $this->info('Demo process ready: requests are waiting at LGU, APCO and DA; receipts at OMAG, APCO and DA or LGU.');
