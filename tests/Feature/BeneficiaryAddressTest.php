@@ -4,6 +4,7 @@ use App\Models\Barangay;
 use App\Models\Beneficiary;
 use App\Models\Role;
 use App\Services\ExcelImportService;
+use App\Support\RsbsaSlip;
 use Database\Seeders\BarangaySeeder;
 
 beforeEach(function () {
@@ -99,4 +100,26 @@ it('fills a blank address with the barangay', function () {
     ]), userWithRole(Role::ENCODER));
 
     expect($batch->rows()->sole()->data['sitio'])->toBe('Barangay '.Barangay::find(brgy('Poblacion'))->name);
+});
+
+it("prints DA's RSBSA Updating Slips A and B from the profile's last change", function () {
+    $b = Beneficiary::factory()->create(['first_name' => 'Juan', 'middle_name' => null, 'last_name' => 'Dela Krus', 'sitio' => 'Purok 3',
+        'barangay_id' => brgy('Poblacion'), 'sex' => null, 'farm_type' => 'rainfed_upland']);
+    $input = ['first_name' => 'Juan', 'middle_name' => '', 'last_name' => 'Dela Cruz', 'birthdate' => $b->birthdate->toDateString(),
+        'barangay_id' => $b->barangay_id, 'rsbsa_number' => $b->rsbsa_number, 'sitio' => 'Purok 3', 'sex' => 'M', 'farm_type' => 'irrigated', 'is_arb' => '1'];
+    $this->actingAs(userWithRole(Role::ENCODER))->put(route('beneficiaries.update', $b), $input)->assertSessionHasNoErrors();
+
+    $a = collect(RsbsaSlip::build($b->fresh(), 'a')['rows'])->keyBy('label');
+    expect($a['Full name (first, middle, surname, ext.)'])->toMatchArray(['from' => 'Juan Dela Krus', 'to' => 'Juan Dela Cruz', 'remark' => 'A'])
+        ->and($a['Sex'])->toMatchArray(['code' => '2', 'from' => '', 'to' => 'Male', 'remark' => 'C'])
+        ->and($a['Birth date']['to'])->toBe('');   // unchanged
+
+    $slipB = collect(RsbsaSlip::build($b->fresh(), 'b')['rows'])->keyBy('label');
+    expect($slipB['Farm type'])->toMatchArray(['from' => 'Rainfed Upland', 'to' => 'Irrigated', 'remark' => 'A'])
+        ->and($slipB['Agrarian reform beneficiary?'])->toMatchArray(['from' => '', 'to' => 'Y', 'remark' => 'C']);
+
+    $this->get(route('beneficiaries.show', $b))->assertSee(route('beneficiaries.rsbsa-slip', [$b, 'a']), false);
+    $this->get(route('beneficiaries.rsbsa-slip', [$b, 'a']))->assertOk()->assertHeader('content-type', 'application/pdf');
+    $this->get(route('beneficiaries.rsbsa-slip', [$b, 'b']))->assertOk();
+    $this->get('/beneficiaries/'.$b->id.'/rsbsa-slip/c')->assertNotFound();
 });

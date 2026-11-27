@@ -77,9 +77,10 @@ it('generates an excel workbook with five sheets', function () {
     expect($book->getSheetNames())->toBe(['Summary', 'Per Intervention', 'Per Barangay', 'Beneficiaries', 'Inventory Used']);
 
     $perIntervention = $book->getSheetByName('Per Intervention');
-    expect($perIntervention->getCell('A1')->getValue())->toBe('Program')
-        ->and($perIntervention->getCell('A2')->getValue())->toBe('DA')
-        ->and($perIntervention->getCell('D2')->getDataType())->toBe(DataType::TYPE_NUMERIC);
+    expect($perIntervention->getCell('A1')->getValue())->toBe('Republic of the Philippines')
+        ->and($perIntervention->getCell('A7')->getValue())->toBe('Program')
+        ->and($perIntervention->getCell('A8')->getValue())->toBe('DA')
+        ->and($perIntervention->getCell('D8')->getDataType())->toBe(DataType::TYPE_NUMERIC);
 });
 
 it('rejects bad dates and cycles', function (array $overrides, string $field, string $message) {

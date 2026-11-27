@@ -69,10 +69,14 @@ it('writes every value as text so nothing runs as a formula', function () {
 
     $sheet = IOFactory::load($path)->getActiveSheet();
 
-    expect($sheet->getCell('A2')->getDataType())->toBe(DataType::TYPE_STRING)
-        ->and($sheet->getCell('A2')->getValue())->toStartWith('=HYPERLINK')
-        ->and($sheet->getCell('B2')->getDataType())->toBe(DataType::TYPE_STRING)
-        ->and($sheet->getCell('B2')->getValue())->toBe('05170100100012');
+    expect($sheet->getCell('A8')->getDataType())->toBe(DataType::TYPE_STRING)
+        ->and($sheet->getCell('A8')->getValue())->toStartWith('=HYPERLINK')
+        ->and($sheet->getCell('B8')->getDataType())->toBe(DataType::TYPE_STRING)
+        ->and($sheet->getCell('B8')->getValue())->toBe('05170100100012')
+        // The government header above the column names, as on the printed documents.
+        ->and($sheet->getCell('A1')->getValue())->toBe('Republic of the Philippines')
+        ->and($sheet->getCell('A4')->getValue())->toBe('OFFICE OF THE MUNICIPAL AGRICULTURIST')
+        ->and($sheet->getCell('A5')->getValue())->toStartWith('Beneficiary List · generated');
 });
 
 it('leaves archived profiles, records and crisis reports out', function () {

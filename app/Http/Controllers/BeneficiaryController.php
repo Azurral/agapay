@@ -9,6 +9,7 @@ use App\Models\DistributionCycle;
 use App\Models\InterventionRecord;
 use App\Models\Role;
 use App\Services\AuditLogger;
+use App\Support\RsbsaSlip;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,15 @@ class BeneficiaryController extends Controller
     {
         return Pdf::loadView('beneficiaries.rsbsa-form', ['beneficiary' => $beneficiary->load('barangay')])->setPaper('a4', 'portrait')
             ->stream('RSBSA-Enrollment-Form-'.str($beneficiary->fullName())->slug().'.pdf');
+    }
+
+    /** RSBSA Updating Slip A (personal information) or B (farm parcel), filled from the profile's last change. */
+    public function rsbsaSlip(Beneficiary $beneficiary, string $kind): Response
+    {
+        $slip = RsbsaSlip::build($beneficiary->load('barangay'), $kind);
+
+        return Pdf::loadView('beneficiaries.rsbsa-slip', ['slip' => $slip, 'kind' => $kind])->setPaper('a4', 'portrait')
+            ->stream('RSBSA-Updating-Slip-'.strtoupper($kind).'-'.str($beneficiary->fullName())->slug().'.pdf');
     }
 
     public function show(Request $request, Beneficiary $beneficiary): View

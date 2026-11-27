@@ -2,20 +2,29 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\GovHeader;
 use App\Models\AssistanceRequest;
 use App\Services\AssistanceRequestStats;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
 /** The assistance requests behind the Requests tab, with the same filters; every cell is text. */
-class AssistanceRequestExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping
+class AssistanceRequestExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping
 {
+    use GovHeader;
+
+    protected function documentTitle(): string
+    {
+        return 'Assistance Requests';
+    }
+
     /** @param array{disaster?: int|null, status?: string|null, intervention?: int|null} $filters */
     public function __construct(private readonly array $filters) {}
 

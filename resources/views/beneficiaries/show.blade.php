@@ -14,6 +14,14 @@
         ['rsbsa_number', 'RSBSA Number', 'text'], ['contact_number', 'Contact Number', 'text'],
         ['farm_area_ha', 'Farm Area (ha)', 'number'], ['crop_type', 'Crop Type', 'text'], ['household', 'Household Number', 'computed'],
         ['farm_latitude', 'Farm Latitude', 'text'], ['farm_longitude', 'Farm Longitude', 'text'],
+        // The RSBSA form's fields that change (printed on Updating Slip A or B).
+        ['name_extension', 'Extension Name', 'text'], ['sex', 'Sex', \App\Models\Beneficiary::SEXES],
+        ['place_of_birth', 'Place of Birth', 'text'], ['mother_maiden_name', "Mother's Maiden Name", 'text'],
+        ['civil_status', 'Civil Status', \App\Models\Beneficiary::CIVIL_STATUSES], ['religion', 'Religion', \App\Models\Beneficiary::RELIGIONS],
+        ['organization', 'FCA / IA / Organization', 'text'], ['is_pwd', 'PWD', ['1' => 'Yes', '0' => 'No']], ['is_4ps', '4Ps', ['1' => 'Yes', '0' => 'No']],
+        ['livelihood', 'Livelihood', \App\Models\Beneficiary::LIVELIHOODS], ['farm_type', 'Farm Type', \App\Models\Beneficiary::FARM_TYPES],
+        ['tenure', 'Ownership/Tenure', \App\Models\Beneficiary::TENURES], ['is_arb', 'ARB', ['1' => 'Yes', '0' => 'No']],
+        ['ownership_document', 'Proof of Land Ownership', \App\Models\Beneficiary::OWNERSHIP_DOCUMENTS],
     ];
 @endphp
 <x-layouts.app title="BENEFICIARY PROFILE">
@@ -22,8 +30,15 @@
     <x-ui.card title="Beneficiary Profile" class="pb-[14px]">
         <x-slot:actions>
             {{-- The profile in the RSBSA Enrollment Form's layout (manuscript Appendix B), to keep or send to DA. --}}
-            <a href="{{ route('beneficiaries.rsbsa-form', $beneficiary) }}" target="_blank"
-               class="border-gradient pill-button -mt-[6px] inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Print RSBSA Form</a>
+            <span class="-mt-[6px] flex gap-[8px]">
+                <a href="{{ route('beneficiaries.rsbsa-form', $beneficiary) }}" target="_blank"
+                   class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Print RSBSA Form</a>
+                {{-- DA's updating slips, filled from the profile's last change (manuscript Appendix B). --}}
+                <a href="{{ route('beneficiaries.rsbsa-slip', [$beneficiary, 'a']) }}" target="_blank" title="Change of personal information"
+                   class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip A</a>
+                <a href="{{ route('beneficiaries.rsbsa-slip', [$beneficiary, 'b']) }}" target="_blank" title="Change of farm parcel information"
+                   class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip B</a>
+            </span>
         </x-slot:actions>
         <p @class([
             'mt-[13px] flex min-h-[59px] items-center rounded-[15px] border-4 px-[22px] py-[8px] text-[20px] font-bold leading-[26px]',
@@ -57,6 +72,17 @@
                                 <input type="text" readonly tabindex="-1" value="{{ \App\Models\Beneficiary::MUNICIPALITY }}, {{ \App\Models\Beneficiary::PROVINCE }}" class="{{ $field }} !text-muted">
                             @elseif ($name === 'household')
                                 <input type="text" readonly tabindex="-1" value="{{ $beneficiary->household?->household_no ?? '(auto-grouped)' }}" class="{{ $field }} !text-muted">
+                            @elseif (is_array($type))
+                                @php
+                                    $saved = $beneficiary->{$name};
+                                    $current = old($name, is_bool($saved) ? (int) $saved : $saved);
+                                @endphp
+                                <select name="{{ $name }}" @class([$field, 'cursor-pointer', 'ring-2 ring-bad' => $errors->has($name)])>
+                                    <option value="">—</option>
+                                    @foreach ($type as $value => $text)
+                                        <option value="{{ $value }}" @selected((string) $current === (string) $value)>{{ $text }}</option>
+                                    @endforeach
+                                </select>
                             @elseif ($type === 'select')
                                 <span class="relative">
                                     <select name="barangay_id" required class="{{ $field }} cursor-pointer appearance-none">

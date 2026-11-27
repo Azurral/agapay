@@ -2,20 +2,29 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\GovHeader;
 use App\Models\DamageReport;
 use App\Support\DamageReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
 /** "Export to Excel" on the damage list (Figma 423:214): the filtered reports with every recorded field. */
-class DamageReportExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping
+class DamageReportExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping
 {
+    use GovHeader;
+
+    protected function documentTitle(): string
+    {
+        return 'Agricultural Damage Report';
+    }
+
     public function __construct(private readonly DamageReportFilters $filters) {}
 
     public function query(): Builder

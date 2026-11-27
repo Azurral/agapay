@@ -103,6 +103,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::get('/validation-proofs/{proof}/file', [ValidationProofController::class, 'file'])
         ->middleware('can.any:beneficiaries.approve,interventions.validate')->name('validation-proofs.file');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-id', [WalkInApprovalController::class, 'rsbsaPhoto'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-id');
+    Route::get('/beneficiaries/{beneficiary}/rsbsa-slip/{kind}', [BeneficiaryController::class, 'rsbsaSlip'])->whereIn('kind', ['a', 'b'])
+        ->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-slip');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-form', [BeneficiaryController::class, 'rsbsaForm'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-form');
     Route::get('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'show'])->middleware('can:beneficiaries.view')->name('beneficiaries.show');
     Route::put('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'update'])->middleware('can:beneficiaries.manage')->name('beneficiaries.update');

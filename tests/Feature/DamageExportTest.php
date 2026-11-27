@@ -48,7 +48,7 @@ it('writes text cells as text and figures as numbers', function () {
     $filters = DamageReportFilters::fromRequest(request()->merge(['status' => 'validated']), $this->admin);
     file_put_contents($path, Excel::raw(new DamageReportExport($filters), Maatwebsite\Excel\Excel::XLSX));
     $sheet = IOFactory::load($path)->getActiveSheet();
-    $row = collect(range(2, $sheet->getHighestRow()))->first(fn ($r) => str_starts_with((string) $sheet->getCell("B{$r}")->getValue(), '=HYPERLINK'));
+    $row = collect(range(8, $sheet->getHighestRow()))->first(fn ($r) => str_starts_with((string) $sheet->getCell("B{$r}")->getValue(), '=HYPERLINK'));
 
     expect($row)->not->toBeNull()
         ->and($sheet->getCell("B{$row}")->getDataType())->toBe(DataType::TYPE_STRING)

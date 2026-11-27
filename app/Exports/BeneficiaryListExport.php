@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\GovHeader;
 use App\Models\Beneficiary;
 use App\Models\DamageReport;
 use App\Models\InterventionRecord;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
@@ -19,8 +21,15 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
  * The beneficiary list: one row per program given (name, RSBSA No., address, program, claim status, amount and the
  * farmer's crises). Birthdates and contact numbers stay out (Data Privacy Act).
  */
-class BeneficiaryListExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithMapping
+class BeneficiaryListExport implements FromQuery, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping
 {
+    use GovHeader;
+
+    protected function documentTitle(): string
+    {
+        return 'Beneficiary List';
+    }
+
     /**
      * Every cell is text: a name typed as "=HYPERLINK(…)" must not become a live formula in the file sent to DA,
      * and an all-digit RSBSA No. must not turn into a number shown as 5.17E+13.

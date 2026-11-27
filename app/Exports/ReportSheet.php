@@ -2,17 +2,26 @@
 
 namespace App\Exports;
 
+use App\Exports\Concerns\GovHeader;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 
 /** One worksheet of a report: figures stay numbers, every text cell is written as text (no formulas). */
-class ReportSheet implements FromArray, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithTitle
+class ReportSheet implements FromArray, ShouldAutoSize, WithCustomValueBinder, WithEvents, WithHeadings, WithTitle
 {
+    use GovHeader;
+
+    protected function documentTitle(): string
+    {
+        return 'Distribution Monitoring Report: '.$this->title;
+    }
+
     /**
      * @param  list<string>  $headings
      * @param  list<list<string|int|float>>  $rows
