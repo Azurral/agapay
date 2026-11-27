@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BarangayScoped;
 use App\Services\HouseholdService;
 use Database\Factories\BeneficiaryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,7 +28,13 @@ use Illuminate\Support\Facades\DB;
 class Beneficiary extends Model
 {
     /** @use HasFactory<BeneficiaryFactory> */
-    use Auditable, HasFactory, SoftDeletes;
+    use Auditable, BarangayScoped, HasFactory, SoftDeletes;
+
+    /** A barangay secretary sees their own barangay's farmers only. */
+    protected static function barangayScope(Builder $query, int $barangayId): void
+    {
+        $query->where($query->qualifyColumn('barangay_id'), $barangayId);
+    }
 
     /** Valid IDs accepted for a walk-in registration (slug => label). */
     public const VALID_IDS = [

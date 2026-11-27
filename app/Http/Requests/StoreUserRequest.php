@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Role;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,8 +24,26 @@ class StoreUserRequest extends FormRequest
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9_.-]+$/', $this->uniqueUsername()],
             'password' => ['required', 'confirmed', Password::min(8)],
             'role_id' => ['nullable', 'integer', Rule::exists('roles', 'id')],
+            // A barangay secretary's account belongs to one barangay; other roles have none.
+            'barangay_id' => [Rule::requiredIf(fn () => $this->isBarangayRole()), 'nullable', 'integer', Rule::exists('barangays', 'id')],
             'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
         ];
+    }
+
+    protected function isBarangayRole(): bool
+    {
+        return $this->filled('role_id') && Role::whereKey($this->integer('role_id'))->value('slug') === Role::BARANGAY;
+    }
+
+    /** Only a barangay secretary keeps a barangay (a role change clears it). */
+    public function validated($key = null, $default = null)
+    {
+        $data = parent::validated($key, $default);
+        if ($key === null && is_array($data)) {
+            $data['barangay_id'] = $this->isBarangayRole() ? ($data['barangay_id'] ?? null) : null;
+        }
+
+        return $data;
     }
 
     public function messages(): array
@@ -33,6 +52,8 @@ class StoreUserRequest extends FormRequest
             'username.regex' => 'Use letters, numbers, dots, dashes or underscores only.',
             'middle_initial.regex' => 'Type one letter only, e.g. M.',
             'suffix.in' => 'Choose Jr., Sr., II, III, IV or V, or leave it blank.',
+            'barangay_id.required' => "Choose the barangay of this Barangay Secretary's account.",
+            'barangay_id.*' => 'Choose a barangay from the list.',
         ];
     }
 

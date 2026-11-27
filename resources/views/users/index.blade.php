@@ -50,7 +50,7 @@
             <x-ui.inline-field label="Password" name="password" type="password" placeholder="At least 8 characters" :error="$errors->createUser->first('password')" required x-model="pw" autocomplete="new-password" />
             <x-ui.inline-field label="Confirm" name="password_confirmation" type="password" placeholder="Repeat password" required x-model="pw2" autocomplete="new-password" />
             <x-ui.password-guide class="col-span-2 -mt-[2px]" />
-            @include('users.partials.role-status-fields', ['bag' => 'createUser', 'roleId' => old('role_id'), 'status' => old('status', 'active')])
+            @include('users.partials.role-status-fields', ['bag' => 'createUser', 'roleId' => old('role_id'), 'barangayId' => old('barangay_id'), 'status' => old('status', 'active')])
             <x-ui.gradient-button class="col-span-2 mt-[20px] disabled:cursor-not-allowed disabled:opacity-50" x-bind:disabled="!ready">Save User</x-ui.gradient-button>
         </form>
     </x-ui.modal>
@@ -75,6 +75,7 @@
                     'bag' => 'editUser',
                     'failed' => $failed,
                     'roleId' => $failed ? old('role_id') : $user->role_id,
+                    'barangayId' => $failed ? old('barangay_id') : $user->barangay_id,
                     'status' => $failed ? old('status') : $user->status,
                 ])
                 <x-ui.gradient-button class="col-span-2 mt-[20px] disabled:cursor-not-allowed disabled:opacity-50" x-bind:disabled="!ready">Save Changes</x-ui.gradient-button>

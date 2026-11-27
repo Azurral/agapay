@@ -1,6 +1,7 @@
 @php
     $user = auth()->user();
-    $items = \App\Support\Navigation::items($user);
+    $groups = \App\Support\Navigation::groups($user);
+    $index = 0;
 @endphp
 {{-- Side panel: the header's logo button opens and closes it (the layout owns "nav", remembered per user). The grid
      container slides aside rather than being covered, so there is no dimmed overlay. It lines up with the container's
@@ -14,9 +15,15 @@
         <x-app.account-menu :user="$user" />
     </div>
 
+    {{-- One menu in the order of the process (farmers, requests and programs, claiming, crisis, reports, administration). --}}
     <nav class="mt-[12px] flex flex-col gap-[2px] pl-[12px]" aria-label="Main">
-        @foreach ($items as $item)
-            <x-app.nav-item :$item :index="$loop->index" />
+        @foreach ($groups as $group)
+            @if ($group['label'])
+                <p class="mt-[12px] mb-[2px] pl-[14px] text-[11px] font-bold tracking-[0.08em] text-muted uppercase">{{ $group['label'] }}</p>
+            @endif
+            @foreach ($group['items'] as $item)
+                <x-app.nav-item :$item :index="$index++" />
+            @endforeach
         @endforeach
     </nav>
 

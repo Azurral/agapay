@@ -16,13 +16,12 @@ it('has a combined Agricultural Technologist and Data Encoder role with both set
         ->and($role->permissions()->pluck('slug')->sort()->values()->all())->toBe($expected);
 });
 
-it('merges both menus and quick actions for the combined role', function () {
+it('shows the combined role both jobs\' pages in the one story-ordered menu', function () {
     $user = userWithRole(Role::AGRITECH_ENCODER);
 
     expect(array_column(Navigation::items($user), 'label'))->toBe([
-        'Home', 'Claiming Calendar', 'Beneficiary Profiles', 'Intervention Records', 'DA Intervention', 'LGU Intervention', 'Crisis Reports', 'Inventory', 'Download Reports',
-    ])->and(array_column(Navigation::quickActions($user)['items'], 'label'))->toBe([
-        'Upload Excel', 'Add Beneficiary', 'File Crisis Report', 'New Request',
+        'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention',
+        'Intervention Records', 'Claiming Calendar', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports',
     ]);
 });
 

@@ -9,7 +9,7 @@ return [
     'consent_text' => 'The farmer has given consent for OMAG to record and use their personal information for agricultural programs and assistance, as stated in the privacy notice.',
     'import_consent_text' => 'The farmers in this file gave consent for OMAG to record and use their personal information for agricultural programs and assistance (for example on their RSBSA forms), as stated in the privacy notice.',
 
-    'version' => '0.18.6',
+    'version' => '0.19.0',
 
     // In-app updates of the office copy ("AGAPAY for Windows"): the Administrator sees "Update available" when GitHub
     // has a newer release. Off in a development copy, which is updated from the source code.
@@ -62,75 +62,43 @@ return [
     // Never freeze the global clock: session cookie expiry is computed from it.
     'frozen_now' => env('APP_ENV') === 'production' ? null : env('AGAPAY_FROZEN_NOW'),
 
-    // Sidebar items per role (Figma order). Each is also filtered by its permission.
+    // Sidebar (panel, Dec 4): one menu in the order of the process for every role, under group headings. Each item is
+    // filtered by its permission, so a role simply does not see what it may not open. `match` adds query values that
+    // must also match for the item to be highlighted (the Requests tab of the LGU page).
     'nav' => [
-        Role::ADMIN => [
+        ['label' => null, 'items' => [
             ['label' => 'Home', 'route' => 'dashboard', 'icon' => 'home', 'permission' => 'dashboard.view'],
-            ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
-            ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'Crisis Reports', 'route' => 'damage.index', 'icon' => 'disaster', 'permission' => 'damage.view'],
+        ]],
+        ['label' => 'Farmers', 'items' => [
+            ['label' => 'Beneficiary Profiles', 'route' => 'beneficiaries.index', 'icon' => 'profile', 'permission' => 'beneficiaries.manage'],
+            ['label' => 'Add Beneficiary', 'route' => 'beneficiaries.create', 'icon' => 'plus', 'permission' => 'rsbsa.register'],
+            ['label' => 'Upload Excel', 'route' => 'import.index', 'icon' => 'newly-registered', 'permission' => 'import.run'],
             ['label' => 'Walk-in Approvals', 'route' => 'beneficiaries.approvals', 'icon' => 'validation', 'permission' => 'beneficiaries.approve'],
+        ]],
+        ['label' => 'Requests & Programs', 'items' => [
+            ['label' => 'New Request', 'route' => 'assistance-requests.create', 'icon' => 'plus', 'permission' => 'requests.create'],
+            ['label' => 'Requests', 'route' => 'interventions.lgu', 'query' => ['tab' => 'requests'], 'match' => ['tab' => 'requests'], 'icon' => 'task', 'permission' => 'interventions.view'],
+            ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
+            ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'match' => ['tab' => null], 'icon' => 'report', 'permission' => 'interventions.view'],
+            ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
+            ['label' => 'Programs', 'route' => 'interventions.index', 'icon' => 'task', 'permission' => 'programs.manage'],
+        ]],
+        ['label' => 'Claiming', 'items' => [
+            ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
+        ]],
+        ['label' => 'Crisis', 'items' => [
+            ['label' => 'Crisis Reports', 'route' => 'damage.index', 'icon' => 'disaster', 'permission' => 'damage.view'],
+            ['label' => 'File Crisis Report', 'route' => 'damage.create', 'icon' => 'plus', 'permission' => 'damage.create'],
+        ]],
+        ['label' => 'Supplies & Reports', 'items' => [
+            ['label' => 'Inventory', 'route' => 'inventory.index', 'icon' => 'inventory', 'permission' => 'inventory.view'],
+            ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
+            ['label' => 'Export List', 'route' => 'export.index', 'icon' => 'report', 'permission' => 'export.run'],
+        ]],
+        ['label' => 'Administration', 'items' => [
             ['label' => 'User Management', 'route' => 'users.index', 'icon' => 'user-mgmt', 'permission' => 'users.manage'],
             ['label' => 'Audit Trail', 'route' => 'audit.index', 'icon' => 'audit', 'permission' => 'audit.view'],
-            ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
             ['label' => 'Backups', 'route' => 'backups.index', 'icon' => 'inventory', 'permission' => 'backups.manage', 'edition' => 'cloud'],
-        ],
-        Role::AGRITECH => [
-            ['label' => 'Home', 'route' => 'dashboard', 'icon' => 'home', 'permission' => 'dashboard.view'],
-            ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
-            ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'Crisis Reports', 'route' => 'damage.index', 'icon' => 'disaster', 'permission' => 'damage.view'],
-            ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
-        ],
-        // Both jobs in one account: the encoder's pages, then the technologist's.
-        Role::AGRITECH_ENCODER => [
-            ['label' => 'Home', 'route' => 'dashboard', 'icon' => 'home', 'permission' => 'dashboard.view'],
-            ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
-            ['label' => 'Beneficiary Profiles', 'route' => 'beneficiaries.index', 'icon' => 'profile', 'permission' => 'beneficiaries.manage'],
-            ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
-            ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'icon' => 'report', 'permission' => 'interventions.view'],
-            ['label' => 'Crisis Reports', 'route' => 'damage.index', 'icon' => 'disaster', 'permission' => 'damage.view'],
-            ['label' => 'Inventory', 'route' => 'inventory.index', 'icon' => 'inventory', 'permission' => 'inventory.view'],
-            ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
-        ],
-        Role::ENCODER => [
-            ['label' => 'Home', 'route' => 'dashboard', 'icon' => 'home', 'permission' => 'dashboard.view'],
-            ['label' => 'Claiming Calendar', 'route' => 'claiming.index', 'icon' => 'calendar-nav', 'permission' => 'dashboard.view'],
-            ['label' => 'Beneficiary Profiles', 'route' => 'beneficiaries.index', 'icon' => 'profile', 'permission' => 'beneficiaries.manage'],
-            ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
-            ['label' => 'Inventory', 'route' => 'inventory.index', 'icon' => 'inventory', 'permission' => 'inventory.view'],
-            ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
-        ],
-    ],
-
-    // "Select an action to get started:" pills. width/gap are the Figma pill sizes per role.
-    'quick_actions' => [
-        Role::ADMIN => ['width' => 176, 'gap' => 14, 'items' => [
-            ['label' => 'Add User', 'route' => 'users.index', 'query' => ['add' => 1], 'permission' => 'users.manage'],
-            ['label' => 'Export List', 'route' => 'export.index', 'permission' => 'export.run'],
-            ['label' => 'Interventions', 'route' => 'interventions.index', 'permission' => 'interventions.view'],
-            ['label' => 'Upload Excel', 'route' => 'import.index', 'permission' => 'import.run'],
-            ['label' => 'Inventory', 'route' => 'inventory.index', 'permission' => 'inventory.view'],
-        ]],
-        Role::AGRITECH => ['width' => 226, 'gap' => 17, 'items' => [
-            ['label' => 'File Crisis Report', 'route' => 'damage.create', 'permission' => 'damage.create'],
-            ['label' => 'Interventions', 'route' => 'interventions.index', 'permission' => 'interventions.view'],
-            ['label' => 'New Request', 'route' => 'assistance-requests.create', 'permission' => 'requests.create'],
-        ]],
-        Role::AGRITECH_ENCODER => ['width' => 222, 'gap' => 16, 'items' => [
-            ['label' => 'Upload Excel', 'route' => 'import.index', 'permission' => 'import.run'],
-            ['label' => 'Add Beneficiary', 'route' => 'beneficiaries.create', 'permission' => 'rsbsa.register'],
-            ['label' => 'File Crisis Report', 'route' => 'damage.create', 'permission' => 'damage.create'],
-            ['label' => 'New Request', 'route' => 'assistance-requests.create', 'permission' => 'requests.create'],
-        ]],
-        Role::ENCODER => ['width' => 200, 'gap' => 22, 'items' => [
-            ['label' => 'Upload Excel', 'route' => 'import.index', 'permission' => 'import.run'],
-            ['label' => 'Add Beneficiary', 'route' => 'beneficiaries.create', 'permission' => 'rsbsa.register'],
-            ['label' => 'Crisis Reports', 'route' => 'damage.index', 'permission' => 'damage.view'],
-            ['label' => 'New Request', 'route' => 'assistance-requests.create', 'permission' => 'requests.create'],
         ]],
     ],
 

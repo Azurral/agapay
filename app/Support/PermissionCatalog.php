@@ -35,6 +35,14 @@ final class PermissionCatalog
         'import.run' => ['Import Excel files', 'Data'],
         'export.run' => ['Export beneficiary lists', 'Data'],
         'reports.generate' => ['Generate reports', 'Reports'],
+        // The process between offices (panel, Dec 4). Which step an account may take also depends on its office.
+        'requests.forward' => ['Check requests and send them on to LGU or APCO (OMAG)', 'Process'],
+        'requests.confirm_lgu' => ['Confirm whether LGU has the program (LGU)', 'Process'],
+        'requests.screen' => ['Screen requests before DA decides (APCO)', 'Process'],
+        'ar.view' => ['View acknowledgment receipts', 'Process'],
+        'ar.sign' => ['Sign acknowledgment receipts for the office', 'Process'],
+        'ar.receive' => ['Receive signed acknowledgment receipts (DA or LGU)', 'Process'],
+        'messages.post' => ['Write messages on requests and receipts', 'Process'],
     ];
 
     /** Every role keeps its landing page; without it login ends on a 403. */
@@ -47,13 +55,27 @@ final class PermissionCatalog
         'dashboard.view', 'beneficiaries.view',
         'interventions.view', 'interventions.validate', 'interventions.claim',
         'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create',
+        'requests.forward', 'ar.view', 'ar.sign', 'messages.post',
     ];
 
     private const ENCODER_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view', 'beneficiaries.manage', 'rsbsa.register',
         'intervention_records.manage', 'interventions.claim',
         'inventory.view', 'inventory.manage', 'import.run',
-        'damage.view', 'damage.create', 'reports.generate', 'requests.create',
+        'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post',
+    ];
+
+    /**
+     * The other offices (Canva "Users", Dec 4): DA decides requests, uploads the masterlist and receives the AR; APCO
+     * screens requests and signs the AR; LGU confirms its programs and receives its ARs; a barangay secretary handles
+     * claiming, files LGU requests and signs the AR for their own barangay.
+     */
+    private const OFFICE_DEFAULTS = [
+        Role::DA => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.decide', 'import.run', 'damage.view',
+            'reports.generate', 'export.run', 'ar.view', 'ar.receive', 'messages.post'],
+        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.screen', 'damage.view', 'ar.view', 'ar.sign', 'messages.post'],
+        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.confirm_lgu', 'reports.generate', 'ar.view', 'ar.receive', 'messages.post'],
+        Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
     ];
 
     /** @return array<string, list<string>> role slug => permission slugs */
@@ -64,6 +86,7 @@ final class PermissionCatalog
             Role::AGRITECH => self::AGRITECH_DEFAULTS,
             Role::ENCODER => self::ENCODER_DEFAULTS,
             Role::AGRITECH_ENCODER => array_values(array_unique([...self::AGRITECH_DEFAULTS, ...self::ENCODER_DEFAULTS])),
+            ...self::OFFICE_DEFAULTS,
         ];
     }
 }

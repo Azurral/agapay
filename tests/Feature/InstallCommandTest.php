@@ -20,7 +20,7 @@ it('sets up a clean AGAPAY with reference data and the administrator, but no sam
     expect($admin)->username->toBe('catherine')->name->toBe('Catherine Santos')->must_change_password->toBeFalse()
         ->and($admin->role->slug)->toBe(Role::ADMIN)
         ->and(Hash::check('office-pass-1', $admin->password))->toBeTrue()
-        ->and(Role::count())->toBe(4)
+        ->and(Role::count())->toBe(8)
         ->and(Barangay::count())->toBe(count(Barangay::NAMES))
         ->and(Intervention::count())->toBe(count(InterventionSeeder::PROGRAMS))
         ->and(Crop::count())->toBeGreaterThan(0)

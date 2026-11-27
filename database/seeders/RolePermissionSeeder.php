@@ -20,6 +20,11 @@ class RolePermissionSeeder extends Seeder
             Role::AGRITECH => ['Agricultural Technologist', 'Agricultural Tech', 'Agritech'],
             Role::ENCODER => ['Data Encoder', 'Data Encoder', 'Encoder'],
             Role::AGRITECH_ENCODER => ['Agricultural Technologist & Data Encoder', 'AgriTech & Encoder', 'Agritech'],
+            // The other offices in the process (panel, Dec 4).
+            Role::DA => ['DA Officer', 'DA Officer', 'DA'],
+            Role::APCO => ['APCO (Agricultural Program Coordinating Officer)', 'APCO', 'APCO'],
+            Role::LGU => ['LGU Officer', 'LGU Officer', 'LGU'],
+            Role::BARANGAY => ['Barangay Secretary', 'Barangay Secretary', 'Barangay'],
         ];
 
         foreach ($roles as $slug => [$name, $short, $greeting]) {

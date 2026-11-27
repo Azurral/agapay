@@ -9,13 +9,32 @@ use Illuminate\Support\Str;
 
 beforeEach(fn () => seedRoles());
 
-it('builds each role\'s Figma navigation in order', function (string $role, array $labels) {
+// Panel (Dec 4): one menu in the order of the process for every role, grouped; a role only hides what it may not open.
+it('builds one story-ordered menu, each role seeing the items it may open', function (string $role, array $labels) {
     expect(array_column(Navigation::items(userWithRole($role)), 'label'))->toBe($labels);
 })->with([
-    'admin' => [Role::ADMIN, ['Home', 'Claiming Calendar', 'DA Intervention', 'LGU Intervention', 'Crisis Reports', 'Walk-in Approvals', 'User Management', 'Audit Trail', 'Download Reports']],
-    'agritech' => [Role::AGRITECH, ['Home', 'Claiming Calendar', 'DA Intervention', 'LGU Intervention', 'Crisis Reports', 'Download Reports']],
-    'encoder' => [Role::ENCODER, ['Home', 'Claiming Calendar', 'Beneficiary Profiles', 'Intervention Records', 'Inventory', 'Download Reports']],
+    'admin' => [Role::ADMIN, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'Walk-in Approvals', 'New Request', 'Requests',
+        'DA Intervention', 'LGU Intervention', 'Intervention Records', 'Programs', 'Claiming Calendar', 'Crisis Reports', 'File Crisis Report',
+        'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail']],
+    'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar',
+        'Crisis Reports', 'File Crisis Report', 'Download Reports']],
+    'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'New Request', 'Intervention Records',
+        'Claiming Calendar', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports']],
 ]);
+
+it('groups the menu under headings in the order of the process', function () {
+    $groups = array_column(Navigation::groups(userWithRole(Role::ADMIN)), 'label');
+
+    expect($groups)->toBe([null, 'Farmers', 'Requests & Programs', 'Claiming', 'Crisis', 'Supplies & Reports', 'Administration']);
+    $html = $this->actingAs(userWithRole(Role::ADMIN))->get('/dashboard')->getContent();
+    expect(Str::betweenFirst($html, 'aria-label="Main"', '</nav>'))->toContain('Requests &amp; Programs')->toContain('Administration');
+});
+
+it('has no quick-action buttons: the To-do list and the menu replace them', function () {
+    $this->actingAs(userWithRole(Role::ADMIN))->get('/dashboard')->assertOk()
+        ->assertDontSee('Select an action to get started:')
+        ->assertDontSee('pill-button is-current', false);
+});
 
 it('hides nav items whose permission the role lost', function () {
     $admin = userWithRole(Role::ADMIN);
@@ -23,18 +42,6 @@ it('hides nav items whose permission the role lost', function () {
 
     expect(array_column(Navigation::items($admin->fresh()), 'label'))->not->toContain('Audit Trail');
 });
-
-it('builds each role\'s quick actions with Figma pill sizes', function (string $role, array $labels, int $width, int $gap) {
-    $actions = Navigation::quickActions(userWithRole($role));
-
-    expect(array_column($actions['items'], 'label'))->toBe($labels)
-        ->and($actions['width'])->toBe($width)
-        ->and($actions['gap'])->toBe($gap);
-})->with([
-    'admin' => [Role::ADMIN, ['Add User', 'Export List', 'Interventions', 'Upload Excel', 'Inventory'], 176, 14],
-    'agritech' => [Role::AGRITECH, ['File Crisis Report', 'Interventions', 'New Request'], 226, 17],
-    'encoder' => [Role::ENCODER, ['Upload Excel', 'Add Beneficiary', 'Crisis Reports', 'New Request'], 200, 22],
-]);
 
 it('renders the dashboard shell for every role', function (string $role, string $greeting) {
     $user = userWithRole($role);
@@ -45,7 +52,6 @@ it('renders the dashboard shell for every role', function (string $role, string 
         ->assertSee(now()->format('D, F j'))
         ->assertSee('<p>HOME</p>', false)
         ->assertSee("Hello, {$greeting}")
-        ->assertSee('Select an action to get started:')
         ->assertSee('Search beneficiary by name, RSBSA No., or barangay...', false)
         ->assertSee($user->username)
         ->assertSee('RETURN TO LOGIN');
@@ -69,7 +75,7 @@ it('opens the side panel from the logo button, without counters', function () {
 it('highlights the menu item of the current page', function () {
     $this->actingAs(userWithRole(Role::ADMIN))->get('/audit-trail')
         ->assertSee('aria-current="page"', false)
-        ->assertSeeInOrder(['aria-current="page"', 'Audit Trail', 'Download Reports'], false);
+        ->assertSeeInOrder(['Download Reports', 'aria-current="page"', 'Audit Trail'], false);
 });
 
 it('can pin the header date for visual comparison without moving the real clock', function () {
@@ -237,24 +243,19 @@ it('rejects a malformed side panel setting and guests', function () {
     $this->post(route('account.sidebar'), ['open' => 1])->assertRedirect(route('login'));
 });
 
-it('highlights the quick action of the page that is open', function (string $role, string $url, string $current) {
-    $html = $this->actingAs(userWithRole($role))->get($url)->assertOk()->getContent();
-    preg_match_all('/<a href="[^"]*"\s+aria-current="page"\s+class="[^"]*pill-button is-current[^"]*"[^>]*><span>([^<]+)</', $html, $m);
+it('highlights the menu item of the page that is open, and only that one', function (string $role, string $url, string $current) {
+    $nav = Str::betweenFirst($this->actingAs(userWithRole($role))->get($url)->assertOk()->getContent(), 'aria-label="Main"', '</nav>');
+    preg_match_all('/aria-current="page".*?<span class="[^"]*left-\[47px\][^"]*">([^<]+)</s', $nav, $m);
 
     expect($m[1])->toBe([$current]);
 })->with([
     'encoder on Upload Excel' => [Role::ENCODER, '/import', 'Upload Excel'],
     'encoder on Add Beneficiary' => [Role::ENCODER, '/beneficiaries/create', 'Add Beneficiary'],
     'admin on Export List' => [Role::ADMIN, '/export', 'Export List'],
-    'admin on Add User' => [Role::ADMIN, '/users?add=1', 'Add User'],
     'agritech on File Crisis Report' => [Role::AGRITECH, '/damage-reports/create', 'File Crisis Report'],
+    'admin on the LGU list' => [Role::ADMIN, '/interventions/lgu', 'LGU Intervention'],
+    'admin on the requests tab' => [Role::ADMIN, '/interventions/lgu?tab=requests', 'Requests'],
 ]);
-
-it('highlights no quick action on pages they do not open', function () {
-    $html = $this->actingAs(userWithRole(Role::ADMIN))->get('/users')->getContent();
-
-    expect($html)->not->toContain('is-current');
-});
 
 it('names each page like the button or menu item that opens it', function (string $role, string $url, string $title) {
     $this->actingAs(userWithRole($role))->get($url)->assertOk()

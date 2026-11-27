@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BarangayScoped;
 use Database\Factories\InterventionRecordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +21,13 @@ use Illuminate\Support\Str;
 class InterventionRecord extends Model
 {
     /** @use HasFactory<InterventionRecordFactory> */
-    use Auditable, HasFactory, SoftDeletes;
+    use Auditable, BarangayScoped, HasFactory, SoftDeletes;
+
+    /** A barangay secretary sees the records of their own barangay's farmers only. */
+    protected static function barangayScope(Builder $query, int $barangayId): void
+    {
+        $query->whereIn($query->qualifyColumn('beneficiary_id'), fn ($farmers) => $farmers->select('id')->from('beneficiaries')->where('barangay_id', $barangayId));
+    }
 
     /** New records start eligible: eligibility is checked outside AGAPAY, special cases are set by hand. */
     public const VALIDATION_ELIGIBLE = 'eligible';

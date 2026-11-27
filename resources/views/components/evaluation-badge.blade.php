@@ -10,6 +10,9 @@
                 <p>Agricultural Technologist: <span class="font-mono">Agritech_02</span></p>
                 <p>Data Encoder: <span class="font-mono">Encoder_03</span></p>
                 <p class="text-black/60">Inactive (test case BB-04): <span class="font-mono">Encoder_04</span></p>
+                <p class="mt-[4px] font-semibold">Other offices</p>
+                <p>DA: <span class="font-mono">DA_01</span> &middot; APCO: <span class="font-mono">APCO_01</span></p>
+                <p>LGU: <span class="font-mono">LGU_01</span> &middot; Barangay Samoki: <span class="font-mono">Brgy_Samoki_01</span></p>
             </div>
         @endif
         <p class="rounded-full bg-[#b45309] px-[12px] py-[5px] text-[12px] font-semibold text-white shadow-md">Sample records only</p>

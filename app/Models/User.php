@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 
-#[Fillable(['name', 'first_name', 'middle_initial', 'last_name', 'suffix', 'username', 'email', 'password', 'role_id', 'status', 'avatar', 'last_login_at'])]
+#[Fillable(['name', 'first_name', 'middle_initial', 'last_name', 'suffix', 'username', 'email', 'password', 'role_id', 'barangay_id', 'status', 'avatar', 'last_login_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -107,6 +107,34 @@ class User extends Authenticatable
     public function roleShortName(): string
     {
         return $this->role?->short_name ?? 'No Role';
+    }
+
+    /** The office this account works for (OMAG unless the role belongs to DA, APCO, LGU or a barangay). */
+    public function office(): string
+    {
+        return $this->role?->office() ?? Role::OFFICE_OMAG;
+    }
+
+    /** "Office of the Municipal Agriculturist (OMAG) · Administrator", "Barangay Samoki · Barangay Secretary". */
+    public function officeLabel(): string
+    {
+        $office = $this->office() === Role::OFFICE_BARANGAY
+            ? 'Barangay '.($this->barangay?->name ?? '')
+            : Role::OFFICES[$this->office()];
+
+        return trim($office).($this->role ? ' · '.$this->role->name : '');
+    }
+
+    /** A barangay secretary's own barangay (their farmers, records, requests and ARs only). */
+    public function barangay(): BelongsTo
+    {
+        return $this->belongsTo(Barangay::class);
+    }
+
+    /** The barangay this account is limited to, or null for every other office (they see all barangays). */
+    public function barangayScope(): ?int
+    {
+        return $this->office() === Role::OFFICE_BARANGAY ? (int) $this->barangay_id : null;
     }
 
     public function greetingName(): string

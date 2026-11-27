@@ -8,16 +8,16 @@ use Database\Seeders\UserSeeder;
 
 beforeEach(fn () => seedRoles());
 
-it('seeds the four roles and every catalog permission', function () {
+it('seeds the four OMAG roles, the four roles of the other offices and every catalog permission', function () {
     expect(Role::pluck('slug')->all())
-        ->toEqualCanonicalizing([Role::ADMIN, Role::AGRITECH, Role::ENCODER, Role::AGRITECH_ENCODER])
+        ->toEqualCanonicalizing([Role::ADMIN, Role::AGRITECH, Role::ENCODER, Role::AGRITECH_ENCODER, Role::DA, Role::APCO, Role::LGU, Role::BARANGAY])
         ->and(Permission::count())->toBe(count(PermissionCatalog::PERMISSIONS));
 });
 
 it('is idempotent', function () {
     seedRoles();
 
-    expect(Role::count())->toBe(4)
+    expect(Role::count())->toBe(8)
         ->and(Permission::count())->toBe(count(PermissionCatalog::PERMISSIONS));
 });
 
@@ -78,11 +78,11 @@ it('falls back to the username for initials', function () {
     expect(userWithRole(Role::ENCODER, ['name' => '', 'username' => 'encoder_05'])->initials())->toBe('EN');
 });
 
-it('seeds the four Figma accounts', function () {
+it('seeds the four Figma accounts and one account for each other office', function () {
     $this->seed(UserSeeder::class);
 
     expect(User::pluck('username')->all())
-        ->toEqualCanonicalizing(['Admin_01', 'Agritech_02', 'Encoder_03', 'Encoder_04'])
+        ->toEqualCanonicalizing(['Admin_01', 'Agritech_02', 'Encoder_03', 'Encoder_04', 'DA_01', 'APCO_01', 'LGU_01', 'Brgy_Samoki_01'])
         ->and(User::firstWhere('username', 'Encoder_04'))
         ->status->toBe(User::STATUS_INACTIVE)
         ->role_id->toBeNull();

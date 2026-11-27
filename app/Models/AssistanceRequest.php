@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BarangayScoped;
 use Database\Factories\AssistanceRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +20,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AssistanceRequest extends Model
 {
     /** @use HasFactory<AssistanceRequestFactory> */
-    use Auditable, HasFactory;
+    use Auditable, BarangayScoped, HasFactory;
+
+    /** A barangay secretary sees the requests of their own barangay's farmers only. */
+    protected static function barangayScope(Builder $query, int $barangayId): void
+    {
+        $query->whereIn($query->qualifyColumn('beneficiary_id'), fn ($farmers) => $farmers->select('id')->from('beneficiaries')->where('barangay_id', $barangayId));
+    }
 
     public const PENDING = 'pending';
 
