@@ -3,7 +3,9 @@
 use App\Models\AcknowledgmentReceipt;
 use App\Models\AssistanceRequest;
 use App\Models\Beneficiary;
+use App\Models\Disaster;
 use App\Models\DistributionCycle;
+use App\Models\Intervention;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\TodoList;
@@ -35,5 +37,14 @@ it('sets up the story demo: every office account and the reference data, but no 
     expect(Beneficiary::count())->toBe(0)
         ->and(User::pluck('username')->all())->toContain('Admin_01', 'Encoder_03', 'DA_01', 'APCO_01', 'LGU_01', 'Brgy_Samoki_01')
         ->and(Role::count())->toBe(8)
-        ->and(DistributionCycle::current()->schedule_date->isFuture())->toBeTrue();
+        // No shortcuts: the claiming cycle and the crisis are made during the demo.
+        ->and(DistributionCycle::count())->toBe(0)
+        ->and(Disaster::count())->toBe(0)
+        ->and(Intervention::where('kind', Intervention::KIND_CASH)->pluck('name')->sort()->values()->all())->toBe(['Municipal Cash Subsidy', 'PAFF', 'RFFA']);
+
+    // Every page of the story opens on the empty copy.
+    $this->actingAs(User::where('username', 'Admin_01')->first());
+    foreach (['/', '/claiming', '/distribution-cycles', '/damage-reports', '/assistance-requests/create', '/receipts', '/how-it-works'] as $page) {
+        $this->get($page)->assertOk();
+    }
 });

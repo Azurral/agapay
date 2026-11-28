@@ -31,11 +31,17 @@ class InterventionSeeder extends Seeder
         ['2026-Q3', '2026-Q3 Dry Season', '2026-08-14', DistributionCycle::STATUS_ONGOING],
     ];
 
+    /** Cash programs are released as money; the rest as goods. */
+    public static function kindOf(string $name): string
+    {
+        return in_array($name, ['PAFF', 'RFFA', 'Municipal Cash Subsidy'], true) ? Intervention::KIND_CASH : Intervention::KIND_GOODS;
+    }
+
     public function run(): void
     {
         foreach (self::PROGRAMS as [$source, $name, $unit, $onePerHousehold, $allowRepeat]) {
             Intervention::updateOrCreate(['source' => $source, 'name' => $name], [
-                'kind' => in_array($name, ['PAFF', 'RFFA', 'Municipal Cash Subsidy'], true) ? Intervention::KIND_CASH : Intervention::KIND_GOODS,
+                'kind' => self::kindOf($name),
                 'unit' => $unit, 'one_per_household' => $onePerHousehold, 'allow_repeat' => $allowRepeat, 'is_active' => true,
             ]);
         }

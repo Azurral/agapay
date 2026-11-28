@@ -76,6 +76,12 @@ class WalkInApprovalController extends Controller
         return $this->idPhoto($beneficiary->rsbsa_id_photo, 'rsbsa-id-'.$beneficiary->id);
     }
 
+    /** The farmer's signed RSBSA Enrollment Form (photo or scan), private like the IDs. */
+    public function formScan(Beneficiary $beneficiary): StreamedResponse
+    {
+        return $this->idPhoto($beneficiary->rsbsa_form_scan, 'rsbsa-enrollment-form-'.$beneficiary->id);
+    }
+
     private function idPhoto(?string $path, string $name): StreamedResponse
     {
         $disk = Storage::disk(DamagePhoto::disk());

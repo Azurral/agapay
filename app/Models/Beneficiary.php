@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
     'encoding_issue', 'source', 'consent_confirmed_at', 'consent_confirmed_by', 'created_by', 'updated_by',
     'farm_latitude', 'farm_longitude',
     'valid_id_type', 'valid_id_number', 'valid_id_photo', 'verification_status', 'verified_by', 'verified_at', 'rejection_reason',
-    'rsbsa_id_photo', 'valid_id_sha256', 'rsbsa_id_sha256', 'id_checks', 'valid_id_key',
+    'rsbsa_id_photo', 'rsbsa_form_scan', 'valid_id_sha256', 'rsbsa_id_sha256', 'id_checks', 'valid_id_key',
     // The RSBSA Enrollment Form (revised 01-2024) fields.
     'name_extension', 'sex', 'place_of_birth', 'mother_maiden_name', 'civil_status', 'spouse_name', 'religion', 'education',
     'is_pwd', 'is_4ps', 'is_ip', 'ip_group', 'organization', 'livelihood',

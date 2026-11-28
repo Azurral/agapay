@@ -7,10 +7,16 @@
         $byBarangay = collect(['—' => collect()]);
     }
     $stamp = fn ($user, $at) => $user && $at ? 'Signed in AGAPAY by '.($user->name ?: $user->username).' on '.$at->format('M j, Y g:i A') : null;
+    // The signature each office drew or attached, embedded in the PDF (DomPDF cannot fetch private files by URL).
+    $image = function (?string $path) {
+        $disk = \Illuminate\Support\Facades\Storage::disk(\App\Models\DamagePhoto::disk());
+
+        return $path && $disk->exists($path) ? 'data:image/'.(str_ends_with(strtolower($path), '.png') ? 'png' : 'jpeg').';base64,'.base64_encode($disk->get($path)) : null;
+    };
     $signers = [
-        ['Signed by', 'Office of the Municipal Agriculturist (OMAG)', $stamp($receipt?->omagSigner, $receipt?->omag_signed_at)],
-        ...($isDa ? [['Signed by', 'APCO (Agricultural Program Coordinating Officer)', $stamp($receipt?->apcoSigner, $receipt?->apco_signed_at)]] : []),
-        ['Received by', $isDa ? 'Department of Agriculture (DA)' : 'Municipal Government of Bontoc (LGU)', $stamp($receipt?->receiver, $receipt?->received_at)],
+        ['Signed by', 'Office of the Municipal Agriculturist (OMAG)', $stamp($receipt?->omagSigner, $receipt?->omag_signed_at), $image($receipt?->omag_signature)],
+        ...($isDa ? [['Signed by', 'APCO (Agricultural Program Coordinating Officer)', $stamp($receipt?->apcoSigner, $receipt?->apco_signed_at), $image($receipt?->apco_signature)]] : []),
+        ['Received by', $isDa ? 'Department of Agriculture (DA)' : 'Municipal Government of Bontoc (LGU)', $stamp($receipt?->receiver, $receipt?->received_at), $image($receipt?->receiver_signature)],
     ];
 @endphp
 <!DOCTYPE html>
@@ -113,8 +119,11 @@
                 {{-- Each office's signature: signed in AGAPAY by the account, name and time (panel, Dec 4), or a line still to sign. --}}
                 <table class="signs">
                     <tr>
-                        @foreach ($signers as [$role, $office, $signed])
+                        @foreach ($signers as [$role, $office, $signed, $signature])
                             <td>
+                                @if ($signature)
+                                    <img src="{{ $signature }}" alt="" style="height: 38px; max-width: 170px;">
+                                @endif
                                 @if ($signed)
                                     <div style="font-size: 8px; color: #11692e; font-weight: bold;">{{ $signed }}</div>
                                 @endif

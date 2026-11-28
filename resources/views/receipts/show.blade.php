@@ -39,11 +39,11 @@
                         Not uploaded yet (Claiming Calendar &rsaquo; {{ $receipt->cycle->code }})
                     @endforelse
                 </dd>
-                <dt class="text-muted">OMAG signed</dt><dd class="font-bold">{{ $stamp($receipt->omagSigner, $receipt->omag_signed_at) }}</dd>
+                <dt class="text-muted">OMAG signed</dt><dd class="font-bold">{{ $stamp($receipt->omagSigner, $receipt->omag_signed_at) }}@if ($receipt->omag_signature)<img src="{{ route('receipts.signature', [$receipt, 'omag']) }}" alt="OMAG signature" class="mt-[2px] h-[44px] rounded-[6px] border border-black/10 bg-white px-[6px]">@endif</dd>
                 @if ($receipt->isDa())
-                    <dt class="text-muted">APCO signed</dt><dd class="font-bold">{{ $stamp($receipt->apcoSigner, $receipt->apco_signed_at) }}</dd>
+                    <dt class="text-muted">APCO signed</dt><dd class="font-bold">{{ $stamp($receipt->apcoSigner, $receipt->apco_signed_at) }}@if ($receipt->apco_signature)<img src="{{ route('receipts.signature', [$receipt, 'apco']) }}" alt="APCO signature" class="mt-[2px] h-[44px] rounded-[6px] border border-black/10 bg-white px-[6px]">@endif</dd>
                 @endif
-                <dt class="text-muted">{{ $receipt->isDa() ? 'DA' : 'LGU' }} received</dt><dd class="font-bold">{{ $stamp($receipt->receiver, $receipt->received_at) }}</dd>
+                <dt class="text-muted">{{ $receipt->isDa() ? 'DA' : 'LGU' }} received</dt><dd class="font-bold">{{ $stamp($receipt->receiver, $receipt->received_at) }}@if ($receipt->receiver_signature)<img src="{{ route('receipts.signature', [$receipt, 'receiver']) }}" alt="{{ $receipt->isDa() ? 'DA' : 'LGU' }} signature" class="mt-[2px] h-[44px] rounded-[6px] border border-black/10 bg-white px-[6px]">@endif</dd>
             </dl>
             <a href="{{ route('receipts.print', $receipt) }}" target="_blank" class="border-gradient pill-button mt-[14px] inline-block rounded-[50px] px-[18px] py-[6px] text-[13px] font-bold">Print AR (with signatures)</a>
         </x-ui.card>
@@ -56,18 +56,17 @@
                     <p>Upload the farmers' signed sheet on the claiming day's page.</p>
                     <a href="{{ route('claiming.show', $receipt->cycle) }}" class="bg-brand-button gradient-button inline-block rounded-[50px] px-[18px] py-[9px] text-center text-[13px] font-bold text-white">Open the claiming day</a>
                 @elseif (in_array($stage, [AcknowledgmentReceipt::OMAG, AcknowledgmentReceipt::APCO], true))
-                    <p>Check the farmers' signed sheet, then sign the AR for your office. Your name and the time are stamped on it.</p>
-                    <form method="POST" action="{{ route('receipts.sign', $receipt) }}">
-                        @csrf
-                        <button type="submit" class="bg-brand-button gradient-button h-[38px] w-full rounded-[50px] text-[13px] font-bold text-white">Sign the AR</button>
-                    </form>
+                    <p>Check the farmers' signed sheet, then sign the AR for your office: the AR opens, you draw or attach your signature, and it is printed on the AR with your name and the time.</p>
+                    <button type="button" x-data @click="$dispatch('open-modal', 'sign-ar')" class="bg-brand-button gradient-button h-[38px] w-full rounded-[50px] text-[13px] font-bold text-white">Sign the AR</button>
+                    <x-workflow.sign-modal name="sign-ar" :title="'Sign the AR · '.$receipt->label()" :action="route('receipts.sign', $receipt)"
+                                           :document="route('receipts.print', $receipt)" button="Sign the AR" :signer="auth()->user()->displayName().' · '.auth()->user()->officeLabel()" />
                 @elseif ($stage === AcknowledgmentReceipt::RECEIVE)
-                    <p>The AR is signed by the offices before you. Receive it to close it.</p>
-                    <form method="POST" action="{{ route('receipts.receive', $receipt) }}">
-                        @csrf
-                        <button type="submit" class="bg-brand-button gradient-button h-[38px] w-full rounded-[50px] text-[13px] font-bold text-white">Receive the AR</button>
-                    </form>
+                    <p>The AR is signed by the offices before you. Receive it with your signature to close it.</p>
+                    <button type="button" x-data @click="$dispatch('open-modal', 'receive-ar')" class="bg-brand-button gradient-button h-[38px] w-full rounded-[50px] text-[13px] font-bold text-white">Receive the AR</button>
+                    <x-workflow.sign-modal name="receive-ar" :title="'Receive the AR · '.$receipt->label()" :action="route('receipts.receive', $receipt)"
+                                           :document="route('receipts.print', $receipt)" button="Receive the AR" :signer="auth()->user()->displayName().' · '.auth()->user()->officeLabel()" />
                 @endif
+                @error('signature', 'workflow') <p class="text-[12px] font-bold text-danger">{{ $message }}</p> @enderror
             </div>
         </x-ui.card>
     </div>

@@ -118,6 +118,8 @@ function validRegistration(array $overrides = []): array
         'valid_id_type' => 'voters',
         'valid_id_number' => 'VIN-'.random_int(1000, 9999).'-'.random_int(1000, 9999),   // each farmer's own ID
         'valid_id_photo' => idPhoto('valid-id.jpg'),
+        // The farmer's signed paper RSBSA Enrollment Form, photographed or scanned.
+        'rsbsa_form_scan' => idPhoto('rsbsa-form.jpg'),
         ...$overrides,
     ];
     // A farmer with an RSBSA No. also shows the RSBSA / agricultural ID with signature.
@@ -125,7 +127,7 @@ function validRegistration(array $overrides = []): array
         $input['rsbsa_id_photo'] = idPhoto('rsbsa-id.jpg');
     }
 
-    return array_filter($input, fn ($value, $key) => ! ($key === 'rsbsa_id_photo' && $value === null), ARRAY_FILTER_USE_BOTH);
+    return array_filter($input, fn ($value, $key) => ! (in_array($key, ['rsbsa_id_photo', 'rsbsa_form_scan'], true) && $value === null), ARRAY_FILTER_USE_BOTH);
 }
 
 /** A photo of an ID card, different every time. */

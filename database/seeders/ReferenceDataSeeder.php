@@ -21,7 +21,7 @@ class ReferenceDataSeeder extends Seeder
 
         foreach (InterventionSeeder::PROGRAMS as [$source, $name, $unit, $onePerHousehold, $allowRepeat]) {
             Intervention::firstOrCreate(['source' => $source, 'name' => $name], [
-                'unit' => $unit, 'one_per_household' => $onePerHousehold, 'allow_repeat' => $allowRepeat, 'is_active' => true,
+                'kind' => InterventionSeeder::kindOf($name), 'unit' => $unit, 'one_per_household' => $onePerHousehold, 'allow_repeat' => $allowRepeat, 'is_active' => true,
             ]);
         }
 

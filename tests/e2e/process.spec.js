@@ -31,6 +31,30 @@ async function openTodo(page, text, action) {
     await task.click();
 }
 
+/**
+ * Signs (or receives) the AR the way a person does: the button opens the AR document beside a signature pad, the
+ * signature is drawn with the mouse, then the window's own button saves it.
+ */
+async function signAr(page, action) {
+    await page.getByRole('button', { name: action }).first().click();
+    const dialog = page.getByRole('dialog', { name: new RegExp(`^${action}`) });
+    await expect(dialog.locator('iframe')).toBeVisible();
+    const save = dialog.getByRole('button', { name: action });
+    await expect(save).toBeDisabled();
+
+    const pad = dialog.getByLabel(/Signature pad/);
+    const box = await pad.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.6);
+    await page.mouse.down();
+    for (const [x, y] of [[0.25, 0.3], [0.35, 0.7], [0.45, 0.35], [0.6, 0.65], [0.75, 0.4], [0.85, 0.55]]) {
+        await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 6 });
+    }
+    await page.mouse.up();
+
+    await expect(save).toBeEnabled();
+    await save.click();
+}
+
 test('a DA request goes OMAG → APCO → DA, then its receipt goes OMAG → APCO → DA', async ({ page }) => {
     // The farmer asks OMAG (no crisis: no photos needed).
     await login(page, 'Encoder_03');
@@ -78,16 +102,18 @@ test('a DA request goes OMAG → APCO → DA, then its receipt goes OMAG → APC
     await input.locator('xpath=ancestor::form').getByRole('button', { name: 'Upload signed' }).click();
     await expect(page.getByText(/Signed sheet saved for DA - Certified Rice Seeds/)).toBeVisible();
     await page.goto(receiptUrl);
-    await page.getByRole('button', { name: 'Sign the AR' }).click();
+    await signAr(page, 'Sign the AR');
+    await expect(page.locator('img[alt*="signature"]')).toHaveCount(1);
 
     await login(page, 'APCO_01');
     await openTodo(page, 'Certified Rice Seeds', 'Sign the AR');
-    await page.getByRole('button', { name: 'Sign the AR' }).click();
+    await signAr(page, 'Sign the AR');
 
     await login(page, 'DA_01');
     await openTodo(page, 'Certified Rice Seeds', 'Receive the AR');
-    await page.getByRole('button', { name: 'Receive the AR' }).click();
+    await signAr(page, 'Receive the AR');
     await expect(page.getByText(/: Received\./)).toBeVisible();
+    await expect(page.locator('img[alt*="signature"]')).toHaveCount(3);
     await expect(page.locator('[aria-current=step]')).toHaveCount(0);
 });
 

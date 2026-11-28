@@ -2,12 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Disaster;
-use App\Models\DistributionCycle;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
-use Database\Seeders\InterventionSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Console\Command;
@@ -63,20 +60,13 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        // Story demo (panel, Dec 4: "tell it from the start"): every office's test account, Bontoc's barangays, the programs,
-        // crop values, one upcoming claiming cycle and one recent crisis. No farmers: the story starts with DA's masterlist.
+        // Story demo (panel, Dec 4: "tell it from the start", and no shortcuts): every office's test account, Bontoc's
+        // barangays, the programs and crop values only. No farmers, claiming cycle or crisis: each is made during the demo.
         if ($this->option('story')) {
             $this->call('migrate', ['--force' => true]);
             $this->call('db:seed', ['--class' => ReferenceDataSeeder::class, '--force' => true]);
             $this->call('db:seed', ['--class' => UserSeeder::class, '--force' => true]);
-            $this->call('db:seed', ['--class' => InterventionSeeder::class, '--force' => true]);
-            $quarter = (int) ceil(now()->month / 3);
-            DistributionCycle::updateOrCreate(['code' => now()->year.'-Q'.$quarter], [
-                'label' => now()->year."-Q{$quarter} Claiming", 'schedule_date' => today()->addWeek(),
-                'venue' => 'OMAG Bontoc Covered Court', 'status' => DistributionCycle::STATUS_ONGOING,
-            ]);
-            Disaster::firstOrCreate(['name' => 'Typhoon Kristine'], ['occurred_on' => today()->subDays(10)]);
-            $this->info('Story demo is ready. Start as Encoder_03: Upload Excel (the DA masterlist).');
+            $this->info('Story demo is ready. Start as Admin_01: add the claiming cycle, then Encoder_03 uploads the DA masterlist.');
 
             return self::SUCCESS;
         }

@@ -104,6 +104,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     });
     Route::get('/validation-proofs/{proof}/file', [ValidationProofController::class, 'file'])
         ->middleware('can.any:beneficiaries.approve,interventions.validate')->name('validation-proofs.file');
+    Route::get('/beneficiaries/{beneficiary}/rsbsa-form-scan', [WalkInApprovalController::class, 'formScan'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-form-scan');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-id', [WalkInApprovalController::class, 'rsbsaPhoto'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-id');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-slip/{kind}', [BeneficiaryController::class, 'rsbsaSlip'])->whereIn('kind', ['a', 'b'])
         ->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-slip');
@@ -178,6 +179,8 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/receipts', [AcknowledgmentReceiptController::class, 'index'])->name('receipts.index');
         Route::get('/receipts/{receipt}', [AcknowledgmentReceiptController::class, 'show'])->name('receipts.show');
         Route::get('/receipts/{receipt}/print', [AcknowledgmentReceiptController::class, 'print'])->name('receipts.print');
+        Route::get('/receipts/{receipt}/signature/{which}', [AcknowledgmentReceiptController::class, 'signature'])
+            ->whereIn('which', ['omag', 'apco', 'receiver'])->name('receipts.signature');
     });
     Route::post('/receipts/{receipt}/sign', [AcknowledgmentReceiptController::class, 'sign'])->middleware('can:ar.sign')->name('receipts.sign');
     Route::post('/receipts/{receipt}/receive', [AcknowledgmentReceiptController::class, 'receive'])->middleware('can:ar.receive')->name('receipts.receive');

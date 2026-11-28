@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -72,6 +72,9 @@ test('an encoder adds a farmer without an RSBSA number, who shows as N/A on the 
     const id = join(scratch, 'valid-id.png');
     writeFileSync(id, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
     await page.setInputFiles('input[name=valid_id_photo]', id);
+    const form = join(scratch, 'rsbsa-form.png');
+    writeFileSync(form, Buffer.concat([readFileSync(id), Buffer.from('rsbsa-enrollment-form')]));
+    await page.setInputFiles('input[name=rsbsa_form_scan]', form);
     await page.getByRole('button', { name: /Add Beneficiary/ }).last().click();
 
     await expect(page.getByText("Lito Bayang was added and is waiting for the Administrator's approval.")).toBeVisible();

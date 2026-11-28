@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The acknowledgment receipt's way between offices (panel, Dec 4): once the farmers' signed sheet is uploaded, OMAG
- * signs, APCO signs (DA programs), and DA or LGU receives it. Each signature is the account, its name and the time,
+ * signs, APCO signs (DA programs), and DA or LGU receives it. Each signature is the drawn or attached signature, the account, its name and the time,
  * written on the receipt, its timeline and the audit trail; the next office is notified.
  */
 final class AcknowledgmentService
@@ -28,25 +28,25 @@ final class AcknowledgmentService
     }
 
     /** OMAG signs; then APCO signs a DA program's receipt. */
-    public function sign(AcknowledgmentReceipt $receipt, User $actor): AcknowledgmentReceipt
+    public function sign(AcknowledgmentReceipt $receipt, User $actor, string $signature): AcknowledgmentReceipt
     {
-        return $this->step($receipt, $actor, function (AcknowledgmentReceipt $receipt) use ($actor) {
+        return $this->step($receipt, $actor, function (AcknowledgmentReceipt $receipt) use ($actor, $signature) {
             if ($receipt->stage() === AcknowledgmentReceipt::OMAG) {
-                $receipt->forceFill(['omag_signed_by' => $actor->id, 'omag_signed_at' => now()]);
+                $receipt->forceFill(['omag_signed_by' => $actor->id, 'omag_signed_at' => now(), 'omag_signature' => $signature]);
 
                 return ['omag_signed', "Signed by OMAG ({$actor->displayName()})"];
             }
-            $receipt->forceFill(['apco_signed_by' => $actor->id, 'apco_signed_at' => now()]);
+            $receipt->forceFill(['apco_signed_by' => $actor->id, 'apco_signed_at' => now(), 'apco_signature' => $signature]);
 
             return ['apco_signed', "Signed by APCO ({$actor->displayName()})"];
         }, [AcknowledgmentReceipt::OMAG, AcknowledgmentReceipt::APCO]);
     }
 
     /** DA (DA programs) or LGU (LGU programs) receives the signed receipt: its way ends. */
-    public function receive(AcknowledgmentReceipt $receipt, User $actor): AcknowledgmentReceipt
+    public function receive(AcknowledgmentReceipt $receipt, User $actor, string $signature): AcknowledgmentReceipt
     {
-        return $this->step($receipt, $actor, function (AcknowledgmentReceipt $receipt) use ($actor) {
-            $receipt->forceFill(['received_by' => $actor->id, 'received_at' => now()]);
+        return $this->step($receipt, $actor, function (AcknowledgmentReceipt $receipt) use ($actor, $signature) {
+            $receipt->forceFill(['received_by' => $actor->id, 'received_at' => now(), 'receiver_signature' => $signature]);
             $office = $receipt->isDa() ? 'DA' : 'LGU';
 
             return ['received', "Received by {$office} ({$actor->displayName()})"];

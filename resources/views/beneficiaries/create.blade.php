@@ -153,6 +153,15 @@
                 <p class="col-span-2 self-end pb-[8px] text-[12px] text-arrow">Needed when the farmer has an RSBSA No. AGAPAY checks that each photo is clear, not used for another farmer,
                     and, when the text reader is installed, that the name and number are printed on it. The results are shown to the Administrator.</p>
             </div>
+            {{-- The paper form the farmer filled and signed stays with the profile, so anyone can compare it with what was typed. --}}
+            <div class="mt-[12px] grid grid-cols-3 gap-x-[29px]">
+                <x-beneficiary.form-field label="Signed RSBSA Enrollment Form (photo or scan)" name="rsbsa_form_scan" :error="$errors->first('rsbsa_form_scan')">
+                    <input id="field-rsbsa_form_scan" name="rsbsa_form_scan" type="file" accept="image/jpeg,image/png,application/pdf" required
+                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                </x-beneficiary.form-field>
+                <p class="col-span-2 self-end pb-[8px] text-[12px] text-arrow">The paper form the farmer filled in and signed (JPG, PNG or PDF, up to 10 MB). The encoder types it into Parts 1 to 3,
+                    and the Administrator compares the two before approving.</p>
+            </div>
             @cannot('beneficiaries.approve')
                 <p class="mt-[6px] text-[12px] text-arrow">This walk-in registration will wait for the Administrator's approval before any program can be given.</p>
             @endcannot

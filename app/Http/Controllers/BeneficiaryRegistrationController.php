@@ -69,12 +69,14 @@ class BeneficiaryRegistrationController extends Controller
             // The ID photo is a private file (like damage photos): served only to signed-in staff.
             $photo = $request->file('valid_id_photo')->store('valid-ids', DamagePhoto::disk());
             $rsbsaId = $request->file('rsbsa_id_photo')?->store('valid-ids', DamagePhoto::disk());
+            $formScan = $request->file('rsbsa_form_scan')->store('rsbsa-forms', DamagePhoto::disk());
             $checks = $this->idChecks($request, $data);
             // The Administrator approves walk-ins, so their own registrations are verified at once.
             $approver = $request->user()->can('beneficiaries.approve');
 
             $beneficiary = Beneficiary::create([
-                ...Arr::except($data, ['valid_id_photo', 'rsbsa_id_photo', 'consent']),
+                ...Arr::except($data, ['valid_id_photo', 'rsbsa_id_photo', 'rsbsa_form_scan', 'consent']),
+                'rsbsa_form_scan' => $formScan,
                 'valid_id_photo' => $photo,
                 'rsbsa_id_photo' => $rsbsaId,
                 'valid_id_key' => Beneficiary::validIdKey($data['valid_id_type'], $data['valid_id_number']),

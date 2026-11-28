@@ -166,6 +166,9 @@
                         @endif
                     </p>
                 @endif
+                @if ($beneficiary->rsbsa_form_scan)
+                    <p class="mt-[2px]"><a href="{{ route('beneficiaries.rsbsa-form-scan', $beneficiary) }}" target="_blank" class="font-bold text-brand hover:underline">View the signed RSBSA Enrollment Form</a></p>
+                @endif
             </div>
         </x-ui.card>
 

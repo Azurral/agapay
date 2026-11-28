@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *   DA program:  farmers sign (scan uploaded) → OMAG signs → APCO signs → DA receives
  *   LGU program: farmers sign (scan uploaded) → OMAG signs → LGU receives
  */
-#[Fillable(['distribution_cycle_id', 'intervention_id', 'omag_signed_by', 'omag_signed_at', 'apco_signed_by', 'apco_signed_at', 'received_by', 'received_at'])]
+#[Fillable(['distribution_cycle_id', 'intervention_id', 'omag_signed_by', 'omag_signed_at', 'omag_signature', 'apco_signed_by', 'apco_signed_at', 'apco_signature', 'received_by', 'received_at', 'receiver_signature'])]
 class AcknowledgmentReceipt extends Model
 {
     public const FARMERS = 'farmers';

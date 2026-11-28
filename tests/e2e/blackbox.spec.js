@@ -79,6 +79,8 @@ async function fillFarmer(page, { first, last, born = '1980-03-15', rsbsa = '', 
     await page.fill('[name=valid_id_number]', `VIN-${Date.now() % 100000}-${n}`);
     await page.setInputFiles('input[name=valid_id_photo]', idPhoto(`valid-id-${n}.png`));
     if (rsbsa) await page.setInputFiles('input[name=rsbsa_id_photo]', idPhoto(`rsbsa-id-${n}.png`));
+    // The farmer's signed paper RSBSA Enrollment Form, photographed.
+    await page.setInputFiles('input[name=rsbsa_form_scan]', idPhoto(`rsbsa-form-${n}.png`));
 }
 
 let idCount = 0;

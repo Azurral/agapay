@@ -17,6 +17,7 @@ use App\Services\RequestWorkflow;
 use App\Services\RsbsaRequestWorkflow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -74,10 +75,10 @@ class DemoProcessCommand extends Command
                     'original_name' => 'signed-sheet-sample.pdf', 'uploaded_by' => $omag->id]);
                 $receipts->farmersSigned($receipt, $omag);
                 if ($i >= 1) {
-                    $receipts->sign($receipt, $omag);
+                    $receipts->sign($receipt, $omag, $this->sampleSignature($receipt->id, $omag->username));
                 }
                 if ($i >= 2 && $receipt->fresh()->isDa()) {
-                    $receipts->sign($receipt, $apco);
+                    $receipts->sign($receipt, $apco, $this->sampleSignature($receipt->id, $apco->username));
                 }
             });
         }
@@ -100,6 +101,24 @@ class DemoProcessCommand extends Command
         $this->info('Demo process ready: requests are waiting at LGU, APCO and DA; receipts at OMAG, APCO and DA or LGU.');
 
         return self::SUCCESS;
+    }
+
+    /** A sample signature (a scribble with the account's name) for the receipts this command signs. */
+    private function sampleSignature(int $receiptId, string $name): string
+    {
+        $image = imagecreatetruecolor(300, 90);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        $ink = imagecolorallocate($image, 11, 31, 92);
+        imagesetthickness($image, 3);
+        imagearc($image, 70, 50, 110, 60, 160, 340, $ink);
+        imageline($image, 110, 55, 280, 35, $ink);
+        imagestring($image, 3, 120, 60, $name, $ink);
+        ob_start();
+        imagepng($image);
+        $path = "signatures/receipt-{$receiptId}/demo-".Str::random(8).'.png';
+        Storage::disk(DamagePhoto::disk())->put($path, (string) ob_get_clean());
+
+        return $path;
     }
 
     /** A step the sample data cannot take (e.g. a program rule) is skipped: the demo still starts. */

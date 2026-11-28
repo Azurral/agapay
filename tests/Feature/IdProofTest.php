@@ -54,6 +54,27 @@ it('needs the RSBSA / agricultural ID with signature when the farmer has an RSBS
     $this->actingAs($this->admin)->get(route('beneficiaries.rsbsa-id', $pedro))->assertOk();
 });
 
+it('keeps the signed paper RSBSA Enrollment Form with the profile, for the administrator to compare', function () {
+    $this->actingAs($this->encoder)->post('/beneficiaries', validRegistration(['rsbsa_form_scan' => null]))
+        ->assertSessionHasErrors(['rsbsa_form_scan' => "Attach a photo or scan of the farmer's signed RSBSA Enrollment Form (JPG, PNG or PDF)."]);
+    $this->post('/beneficiaries', validRegistration(['rsbsa_form_scan' => UploadedFile::fake()->create('form.docx', 20)]))
+        ->assertSessionHasErrors('rsbsa_form_scan');
+    expect(Beneficiary::count())->toBe(0);
+
+    // A PDF scan is accepted as well as a photo.
+    $this->post('/beneficiaries', validRegistration(['rsbsa_form_scan' => UploadedFile::fake()->create('rsbsa-form.pdf', 300, 'application/pdf')]))
+        ->assertSessionHasNoErrors();
+    $juan = Beneficiary::latest('id')->first();
+    expect($juan->rsbsa_form_scan)->toStartWith('rsbsa-forms/')->toEndWith('.pdf');
+    Storage::disk('local')->assertExists($juan->rsbsa_form_scan);
+
+    $this->actingAs($this->admin)->get('/beneficiaries/approvals')->assertSee(route('beneficiaries.rsbsa-form-scan', $juan), false);
+    $this->get(route('beneficiaries.show', $juan))->assertSee('View the signed RSBSA Enrollment Form');
+    $this->get(route('beneficiaries.rsbsa-form-scan', $juan))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+    auth()->logout();
+    $this->get(route('beneficiaries.rsbsa-form-scan', $juan))->assertRedirect('/login');
+});
+
 it('refuses an ID photo already used for another farmer', function () {
     $photo = GpsJpeg::bytes(null, null, 600, 380);
     $this->actingAs($this->encoder)->post('/beneficiaries', validRegistration(['valid_id_photo' => UploadedFile::fake()->createWithContent('id.jpg', $photo)]))

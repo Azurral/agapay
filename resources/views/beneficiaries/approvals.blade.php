@@ -22,6 +22,10 @@
                                  class="h-[95px] w-[150px] rounded-[10px] border border-black/10 bg-[#f7f7f9] object-cover">
                         </a>
                     @endif
+                    @if ($farmer->rsbsa_form_scan)
+                        <a href="{{ route('beneficiaries.rsbsa-form-scan', $farmer) }}" target="_blank"
+                           class="flex h-[34px] items-center justify-center rounded-[10px] border-[1.5px] border-brand text-[12px] font-bold text-brand hover:bg-brand/5">Open signed RSBSA form</a>
+                    @endif
                 </div>
                 <div class="text-[14px] leading-[21px]">
                     <a href="{{ route('beneficiaries.show', $farmer) }}" class="text-[16px] font-bold hover:text-brand">{{ $farmer->fullName() }}</a>
