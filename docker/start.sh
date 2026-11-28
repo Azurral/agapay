@@ -39,6 +39,11 @@ if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ] && ! php artisan agapay:install -
         php artisan agapay:install --sample-data
     fi
 fi
+# Demo copies installed before an account was added to the seeder (e.g. the DA, APCO, LGU and Barangay offices) get it
+# on the next start; every test account keeps the usual test password. Never fatal.
+if [ "${AGAPAY_SAMPLE_DATA:-false}" = "true" ]; then
+    php artisan db:seed --class='Database\Seeders\UserSeeder' --force || echo "AGAPAY: test accounts skipped."
+fi
 # Full demo copies: farm locations for the photo GPS check, made-up farmers up to AGAPAY_DEMO_FARMERS (default 1,000,
 # so the panel sees a full office; only the missing ones are added), and sample requests and receipts at every step
 # between offices. Never fatal: the website must start even if the demo extras cannot be added.
