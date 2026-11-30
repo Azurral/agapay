@@ -20,10 +20,8 @@ final class TodoList
     /** What the account does at each stage. */
     private const REQUEST_ACTIONS = [
         AssistanceRequest::PENDING => 'Check and send on',
-        AssistanceRequest::RETURNED => 'Fix and send on again',
         AssistanceRequest::NOT_AVAILABLE => 'Ask DA instead',
         AssistanceRequest::WITH_LGU => 'Confirm if LGU has it',
-        AssistanceRequest::WITH_APCO => 'Screen for DA',
         AssistanceRequest::WITH_DA => 'Approve or deny',
     ];
 
@@ -63,7 +61,7 @@ final class TodoList
 
         // RSBSA number requests at this account's office.
         if ($user->hasPermission('rsbsa_requests.view')) {
-            $actions = [RsbsaRequest::RETURNED => 'Fix and send again', RsbsaRequest::WITH_APCO => 'Screen for DA', RsbsaRequest::WITH_DA => 'Assign the RSBSA No.'];
+            $actions = [RsbsaRequest::WITH_DA => 'Assign the RSBSA No.'];
             foreach (RsbsaRequest::with('beneficiary')->whereIn('status', RsbsaRequest::OPEN)->oldest('id')->get()->filter(fn (RsbsaRequest $r) => $r->isTurnOf($user)) as $rsbsa) {
                 $items[] = ['kind' => 'RSBSA No.', 'title' => $rsbsa->label(), 'detail' => $rsbsa->statusLabel().' · asked '.$rsbsa->created_at->format('M j'),
                     'action' => $actions[$rsbsa->status], 'url' => route('rsbsa-requests.show', $rsbsa)];

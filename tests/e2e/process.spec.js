@@ -55,31 +55,27 @@ async function signAr(page, action) {
     await save.click();
 }
 
-test('a DA request goes OMAG → APCO → DA, then its receipt goes OMAG → APCO → DA', async ({ page }) => {
-    // The farmer asks OMAG (no crisis: no photos needed).
+test('a request only DA has goes OMAG → DA, then its receipt goes OMAG → APCO → DA', async ({ page }) => {
+    // The farmer asks OMAG (no crisis: no photos needed), naming only what they need: no DA or LGU to choose.
     await login(page, 'Encoder_03');
     await page.goto('/assistance-requests/create');
+    await expect(page.locator('[name=source]')).toHaveCount(0);
     await pickFarmer(page, 'Rosa Mendez');
-    await page.selectOption('[name=source]', 'da');
     await page.selectOption('[name=intervention_id]', { label: 'Certified Rice Seeds' });
     await page.fill('[name=reason]', 'Planting season');
     await page.getByRole('button', { name: 'File Request' }).click();
     await expect(page.getByText('Request filed for Rosa Mendez. OMAG checks it next.')).toBeVisible();
 
-    // OMAG checks it and sends it to APCO.
+    // OMAG checks it; only DA has this program, so it goes straight to DA.
     await login(page, 'Agritech_02');
     await page.goto('/requests');   // "Waiting for my office" (the sample data gives OMAG more than the To do list shows)
     await page.locator('div.grid').filter({ hasText: 'Rosa Mendez' }).filter({ hasText: 'Certified Rice Seeds' }).first().getByRole('link', { name: /Open/ }).click();
     await expect(page.locator('[aria-current=step]')).toContainText('OMAG checks');
-    await page.getByRole('button', { name: 'Send to APCO' }).click();
-    await expect(page.getByText(/Waiting for Provincial Agricultural Program Coordinating Office/).first()).toBeVisible();
-
-    // APCO screens it and asks a question on the request.
-    await login(page, 'APCO_01');
-    await openTodo(page, 'Rosa Mendez - Certified Rice Seeds', 'Screen for DA');
+    await expect(page.getByText('Only DA has this program')).toBeVisible();
     await page.fill('[name=body]', 'RSBSA No. checked against the provincial list.');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await page.getByRole('button', { name: 'Send to DA' }).click();
+    await expect(page.getByText(/Waiting for Department of Agriculture/).first()).toBeVisible();
 
     // DA approves: Rosa is put on the program.
     await login(page, 'DA_01');
@@ -120,7 +116,7 @@ test('a DA request goes OMAG → APCO → DA, then its receipt goes OMAG → APC
 test('an LGU request goes OMAG → LGU, which approves it', async ({ page }) => {
     await login(page, 'Agritech_02');
     await page.goto('/requests');
-    const row = page.locator('div.grid').filter({ hasText: 'LGU - Emergency Seedlings' }).first();
+    const row = page.locator('div.grid').filter({ hasText: 'Emergency Seedlings' }).first();
     await row.getByRole('link', { name: /Open/ }).click();
     await page.getByRole('button', { name: 'Send to LGU' }).click();
 
@@ -131,9 +127,49 @@ test('an LGU request goes OMAG → LGU, which approves it', async ({ page }) => 
     await expect(page.getByText(/Emergency Seedlings: Approved\./)).toBeVisible();
 });
 
-test('each office reads how the process works', async ({ page }) => {
+test('LGU is asked first; when it has none, OMAG asks DA for the same program', async ({ page }) => {
+    // The barangay files for its own farmer, naming only what they need.
+    await login(page, 'Brgy_Samoki_01');
+    await page.goto('/assistance-requests/create');
+    await pickFarmer(page, 'Maria Santos');
+    await page.selectOption('[name=intervention_id]', { label: 'Complete Fertilizer' });
+    await page.getByRole('button', { name: 'File Request' }).click();
+    await expect(page.getByText('Request filed for Maria Santos. OMAG checks it next.')).toBeVisible();
+
+    await login(page, 'Agritech_02');
+    await page.goto('/requests');
+    await page.locator('div.grid').filter({ hasText: 'Maria Santos' }).filter({ hasText: 'Complete Fertilizer' }).first().getByRole('link', { name: /Open/ }).click();
+    await page.getByRole('button', { name: 'Send to LGU' }).click();
+
+    await login(page, 'LGU_01');
+    await openTodo(page, 'Maria Santos - Complete Fertilizer', 'Confirm if LGU has it');
+    await page.fill('[placeholder="Why not (e.g. no stock)"]', 'No stock this quarter');
+    await page.getByRole('button', { name: 'Not available' }).click();
+
+    await login(page, 'Agritech_02');
+    await page.goto('/requests');   // the sample data gives OMAG more than the To do list shows
+    const back = page.locator('div.grid').filter({ hasText: 'Maria Santos' }).filter({ hasText: 'Complete Fertilizer' }).first();
+    await expect(back).toContainText('Not at LGU: back at OMAG');
+    await back.getByRole('link', { name: /Open/ }).click();
+    await expect(page.getByLabel('DA program to ask for')).toHaveValue(/\d+/);   // DA's Complete Fertilizer, picked already
+    await page.getByRole('button', { name: 'Send to DA' }).click();
+
+    await login(page, 'DA_01');
+    await openTodo(page, 'Maria Santos - Complete Fertilizer', 'Approve or deny');
+    await expect(page.locator('[aria-current=step]')).toContainText('DA decides');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(page.getByText('Maria Santos - Complete Fertilizer: Approved.')).toBeVisible();
+});
+
+test('each office reads how the process works, and APCO only has the AR and the DA list', async ({ page }) => {
+    await login(page, 'APCO_01');
+    // The side menu may be folded away at this size: read its links, shown or not.
+    const menu = (await page.locator('nav[aria-label="Main"] a').allTextContents()).map((text) => text.trim());
+    expect(menu).toEqual(['Home', 'DA Intervention', 'Receipts (AR)', 'How it works']);
+
     await login(page, 'Brgy_Samoki_01');
     await page.getByRole('link', { name: /How it works/ }).first().click();
-    await expect(page.getByText('Request for a DA program')).toBeVisible();
+    await expect(page.getByText("A farmer's request: LGU first")).toBeVisible();
+    await expect(page.getByText('When LGU does not have it')).toBeVisible();
     await expect(page.getByText('Barangay Samoki · Barangay Secretary')).toBeVisible();
 });

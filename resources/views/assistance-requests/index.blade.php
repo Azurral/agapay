@@ -17,7 +17,7 @@
                 <span>{{ $item->created_at->format('M j, Y') }}</span>
                 <span class="truncate pr-[12px]">{{ $item->beneficiary->fullName() }}</span>
                 <span class="truncate pr-[12px]">{{ $item->beneficiary->barangay?->name }}</span>
-                <span class="truncate pr-[12px]">{{ $item->intervention->sourcedName() }}</span>
+                <span class="truncate pr-[12px]">{{ $item->intervention->name }}</span>
                 <span class="truncate pr-[12px]">{{ $item->disaster?->name ?? '—' }}</span>
                 <x-ui.status-chip :tone="$item->statusTone()" :pulse="$item->isPending()" class="!w-[180px] justify-self-center">{{ $item->statusLabel() }}</x-ui.status-chip>
                 <a href="{{ route('assistance-requests.show', $item) }}" class="text-center text-brand hover:underline">Open &rsaquo;</a>

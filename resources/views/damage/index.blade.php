@@ -122,8 +122,10 @@
                     <a href="{{ Route::has('damage.export') ? route('damage.export', $exportQuery) : '#' }}" data-busy
                        class="flex h-[40px] w-[220px] shrink-0 items-center justify-center rounded-[10px] border border-field bg-white text-[13px] font-bold transition-colors hover:border-brand-soft hover:text-brand">Export to Excel</a>
                 @endcan
-                <a href="{{ Route::has('damage.pdf') ? route('damage.pdf', $exportQuery) : '#' }}"
-                   class="flex h-[40px] w-[220px] shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-[13px] font-bold text-white transition-colors hover:bg-brand-deep">Generate PDF Report</a>
+                @can('reports.generate')
+                    <a href="{{ Route::has('damage.pdf') ? route('damage.pdf', $exportQuery) : '#' }}"
+                       class="flex h-[40px] w-[220px] shrink-0 items-center justify-center rounded-[10px] bg-brand-soft text-[13px] font-bold text-white transition-colors hover:bg-brand-deep">Generate PDF Report</a>
+                @endcan
             </div>
         </x-ui.card>
 

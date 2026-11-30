@@ -22,7 +22,7 @@ it('puts sample requests and receipts at every step, so each office has somethin
     $this->artisan('agapay:demo-process')->assertFailed();
     $this->artisan('agapay:demo-process --force')->assertSuccessful();
 
-    expect(AssistanceRequest::pluck('status')->unique()->values()->all())->toContain('with_lgu', 'with_apco', 'with_da', 'pending')
+    expect(AssistanceRequest::pluck('status')->unique()->values()->all())->toContain('with_lgu', 'not_available', 'with_da', 'pending')
         ->and(AcknowledgmentReceipt::whereNotNull('omag_signed_at')->count())->toBeGreaterThan(0);
     foreach (['Agritech_02', 'LGU_01', 'APCO_01', 'DA_01'] as $username) {
         expect(TodoList::for(User::where('username', $username)->sole())['total'])->toBeGreaterThan(0, "{$username} has nothing to do");

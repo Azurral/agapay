@@ -16,9 +16,12 @@ use Illuminate\View\View;
 
 class InterventionController extends Controller
 {
+    /** The programs each department offers (active ones), instead of links to the lists already in the menu. */
     public function index(): View
     {
-        return view('interventions.index');
+        return view('interventions.index', [
+            'programs' => Intervention::active()->orderBy('name')->get()->groupBy('source'),
+        ]);
     }
 
     /** Figma 344:236 / 344:531: archived records of one source, newest deletion first. */
@@ -90,7 +93,10 @@ class InterventionController extends Controller
         ]);
     }
 
-    /** LGU Beneficiaries: all active farmers with their address, farm area and number of crisis reports. */
+    /**
+     * LGU Beneficiaries: the farmers who requested an LGU program and got it (group, Nov 30: "those who requested
+     * only"), with their address, farm area and number of crisis reports. Requests still on their way are on Requests.
+     */
     private function lguBeneficiaries(Request $request): View
     {
         $name = mb_substr($request->queryText('name'), 0, 100);
@@ -99,6 +105,8 @@ class InterventionController extends Controller
         $rsbsa = in_array($request->queryText('rsbsa'), ['with', 'none'], true) ? $request->queryText('rsbsa') : '';
 
         $filtered = Beneficiary::query()
+            ->whereIn('id', AssistanceRequest::where('status', AssistanceRequest::APPROVED)
+                ->whereIn('intervention_id', Intervention::where('source', Intervention::SOURCE_LGU)->select('id'))->select('beneficiary_id'))
             ->when($name !== '', fn (Builder $q) => $q->search($name))
             ->when($barangayId, fn (Builder $q) => $q->where('barangay_id', $barangayId));
 
@@ -142,7 +150,7 @@ class InterventionController extends Controller
             'stats' => app(AssistanceRequestStats::class)->build($filters),
             'requests' => AssistanceRequestStats::query($filters)
                 ->with(['beneficiary.barangay:id,name', 'intervention', 'disaster:id,name', 'record:id,claim_status', 'photos'])
-                ->orderByRaw("CASE WHEN status IN ('pending', 'with_lgu', 'not_available', 'with_apco', 'returned', 'with_da') THEN 0 ELSE 1 END")->latest()->latest('id')
+                ->orderByRaw("CASE WHEN status IN ('".implode("', '", AssistanceRequest::OPEN)."') THEN 0 ELSE 1 END")->latest()->latest('id')
                 ->paginate(15)->withQueryString(),
             'disasters' => Disaster::orderByDesc('occurred_on')->orderByDesc('id')->pluck('name', 'id'),
             'interventions' => Intervention::orderBy('source')->orderBy('name')->get()->mapWithKeys(fn ($i) => [$i->id => $i->sourcedName()]),

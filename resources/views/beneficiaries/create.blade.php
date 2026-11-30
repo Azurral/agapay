@@ -88,7 +88,8 @@
 
         <x-ui.card title="Part 3: Farm Parcel Information" class="pb-[12px]">
             <div class="divider mt-[7px]"></div>
-            <div class="mt-[9.5px] grid grid-cols-4 gap-x-[22px]">
+            <div class="mt-[9.5px] grid grid-cols-4 gap-x-[22px]"
+                 x-data="{ doc: @js((string) old('ownership_document', '')) }" @change="if ($event.target.name === 'ownership_document') doc = $event.target.value">
                 <x-beneficiary.form-field label="Total Parcel Area (ha)" name="farm_area_ha" type="number" step="0.01" min="0" :value="old('farm_area_ha')" placeholder="1.5" :error="$errors->first('farm_area_ha')" />
                 <x-beneficiary.form-field label="Commodity (Crop)" name="crop_type" :value="old('crop_type')" placeholder="Rice" :error="$errors->first('crop_type')" />
                 <x-beneficiary.choice-field label="Farm Type" name="farm_type" :options="Beneficiary::FARM_TYPES" :selected="old('farm_type')" :error="$errors->first('farm_type')" />
@@ -98,6 +99,15 @@
                 <x-beneficiary.choice-field label="Agrarian Reform Beneficiary (ARB)" name="is_arb" :options="['1' => 'Yes', '0' => 'No']" :selected="old('is_arb')" :error="$errors->first('is_arb')" />
                 <x-beneficiary.choice-field label="Type of Ownership/Tenure" name="tenure" :options="Beneficiary::TENURES" :selected="old('tenure')" :error="$errors->first('tenure')" />
                 <x-beneficiary.choice-field label="Proof of Land Ownership" name="ownership_document" :options="Beneficiary::OWNERSHIP_DOCUMENTS" :selected="old('ownership_document')" :error="$errors->first('ownership_document')" />
+
+                {{-- The proof itself, not only its name: shown once a proof of land ownership is picked. --}}
+                <div class="col-span-2 col-start-3" x-show="doc !== ''" x-cloak>
+                    <x-beneficiary.form-field label="Upload the Proof of Land Ownership (photo or scan)" name="ownership_proof" :error="$errors->first('ownership_proof')">
+                        <input id="field-ownership_proof" name="ownership_proof" type="file" accept="image/jpeg,image/png,application/pdf" :required="doc !== ''" :disabled="doc === ''"
+                               class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                    </x-beneficiary.form-field>
+                    <p class="mt-[4px] text-[12px] text-arrow">JPG, PNG or PDF, up to 10 MB: the title, tax declaration, CLOA or certification the farmer showed.</p>
+                </div>
             </div>
 
             {{-- Geolocation: every farm has its GPS position; crisis damage photos are checked against it. --}}

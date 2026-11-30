@@ -31,7 +31,9 @@
                 @can('requests.create')
                     <a href="{{ route('assistance-requests.create') }}" class="border-gradient pill-button flex h-[39px] items-center rounded-[50px] px-[20px] text-[15px] font-bold">+ New Request</a>
                 @endcan
-                <a href="{{ route('assistance-requests.export', $query) }}" data-busy class="border-gradient pill-button flex h-[39px] items-center rounded-[50px] px-[20px] text-[15px] font-bold">Export as .xlsx</a>
+                @can('export.run')
+                    <a href="{{ route('assistance-requests.export', $query) }}" data-busy class="border-gradient pill-button flex h-[39px] items-center rounded-[50px] px-[20px] text-[15px] font-bold">Export as .xlsx</a>
+                @endcan
             </div>
         </form>
 
@@ -78,7 +80,7 @@
                 <span>{{ $item->created_at->format('M j, Y') }}</span>
                 <a href="{{ route('beneficiaries.show', $item->beneficiary) }}" class="truncate pr-[12px] hover:text-brand hover:underline">{{ $item->beneficiary->fullName() }}</a>
                 <span class="truncate pr-[12px]">{{ $item->beneficiary->barangay?->name }}</span>
-                <span class="truncate pr-[12px]" title="{{ $item->reason }}">{{ $item->intervention->sourcedName() }}</span>
+                <span class="truncate pr-[12px]" title="{{ $item->reason }}">{{ $item->intervention->name }}</span>
                 <span>{{ $item->quantity === null ? '—' : rtrim(rtrim((string) $item->quantity, '0'), '.') }}</span>
                 <span class="min-w-0 pr-[12px]">
                     <span class="block truncate">{{ $item->disaster?->name ?? '—' }}</span>

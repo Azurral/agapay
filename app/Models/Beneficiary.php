@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
     // The RSBSA Enrollment Form (revised 01-2024) fields.
     'name_extension', 'sex', 'place_of_birth', 'mother_maiden_name', 'civil_status', 'spouse_name', 'religion', 'education',
     'is_pwd', 'is_4ps', 'is_ip', 'ip_group', 'organization', 'livelihood',
-    'farm_type', 'is_organic', 'is_arb', 'within_ancestral_domain', 'tenure', 'ownership_document',
+    'farm_type', 'is_organic', 'is_arb', 'within_ancestral_domain', 'tenure', 'ownership_document', 'ownership_proof',
 ])]
 class Beneficiary extends Model
 {

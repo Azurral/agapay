@@ -54,7 +54,7 @@ test('guests see the landing page, then each role lands on its own dashboard wit
     }
 });
 
-test('an encoder adds a farmer without an RSBSA number, who shows as N/A on the LGU list', async ({ page }) => {
+test('an encoder adds a farmer without an RSBSA number (N/A), who joins the LGU list only once a request is approved', async ({ page }) => {
     await login(page, 'Encoder_03');
     await page.goto('/beneficiaries/create');
     await page.fill('[name=first_name]', 'Lito');
@@ -80,11 +80,11 @@ test('an encoder adds a farmer without an RSBSA number, who shows as N/A on the 
     await expect(page.getByText("Lito Bayang was added and is waiting for the Administrator's approval.")).toBeVisible();
 
     await login(page, 'Admin_01');
+    await page.goto('/beneficiaries?name=Lito');
+    await expect(page.locator('div.grid').filter({ hasText: 'Lito Bayang' }).first()).toContainText('N/A');
+    // LGU's beneficiaries are the farmers whose LGU request was approved: Lito has asked for nothing yet.
     await page.goto('/interventions/lgu?name=Lito');
-    const row = page.locator('div.grid').filter({ hasText: 'Lito Bayang' }).first();
-    await expect(row).toContainText('N/A');
-    await expect(row).toContainText('8, Purok 4');
-    await expect(row).toContainText('1.25 ha');
+    await expect(page.getByText('No farmers here yet: a farmer is listed once LGU approves their request.')).toBeVisible();
 });
 
 test('recording a distribution lowers the stock', async ({ page }) => {

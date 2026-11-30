@@ -68,17 +68,6 @@ class RequestWorkflowController extends Controller
         return $this->attempt(fn () => $this->workflow->confirmLgu($assistanceRequest, $request->user(), $request->boolean('available'), $this->text($request, 'note')));
     }
 
-    public function screen(Request $request, AssistanceRequest $assistanceRequest): RedirectResponse
-    {
-        $quantity = $request->filled('quantity') ? $request->input('quantity') : null;
-        if ($quantity !== null && (! is_numeric($quantity) || $quantity < 0 || $quantity > 99999)) {
-            return back()->withErrors(['quantity' => 'Enter the quantity as a number, e.g. 2.'], 'workflow');
-        }
-
-        return $this->attempt(fn () => $this->workflow->screen($assistanceRequest, $request->user(), $request->boolean('pass'),
-            $this->text($request, 'note'), $quantity !== null ? (float) $quantity : null));
-    }
-
     public function decide(Request $request, AssistanceRequest $assistanceRequest): RedirectResponse
     {
         return $this->attempt(fn () => $this->workflow->decide($assistanceRequest, $request->user(), $request->boolean('approve'), $this->text($request, 'note')));
@@ -95,7 +84,9 @@ class RequestWorkflowController extends Controller
         WorkflowMessage::create(['subject_type' => $assistanceRequest->getMorphClass(), 'subject_id' => $assistanceRequest->id,
             'user_id' => $user->id, 'office' => $user->office(), 'body' => mb_substr($body, 0, 2000)]);
 
-        $offices = $assistanceRequest->isDaPath() ? [Role::OFFICE_OMAG, Role::OFFICE_APCO, Role::OFFICE_DA] : [Role::OFFICE_OMAG, Role::OFFICE_LGU];
+        // The offices on this request's way: OMAG, LGU when it was asked, DA when it went there.
+        $lguAsked = $assistanceRequest->intervention?->source === Intervention::SOURCE_LGU || $assistanceRequest->steps->contains('action', 'not_available');
+        $offices = array_merge([Role::OFFICE_OMAG], $lguAsked ? [Role::OFFICE_LGU] : [], $assistanceRequest->isDaPath() ? [Role::OFFICE_DA] : []);
         foreach (array_diff($offices, [$user->office()]) as $office) {
             OfficeNotifier::notify($office, 'messages.post', $assistanceRequest->auditRecordLabel(),
                 "Message from {$user->username}: ".mb_strimwidth($body, 0, 80, '…'), route('assistance-requests.show', $assistanceRequest), $user);

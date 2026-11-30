@@ -41,27 +41,6 @@
             <div class="mt-[12px] flex flex-col gap-[10px] text-[13px]">
                 @if (! $myTurn)
                     <p class="text-arrow">{{ $waitingFor ? "This request is waiting for {$waitingFor}." : 'Nothing more to do on this request.' }}</p>
-                @elseif ($item->status === RsbsaRequest::RETURNED)
-                    <p>APCO returned the request: see the history and messages, fix the profile, then send it again.</p>
-                    <form method="POST" action="{{ route('rsbsa-requests.resend', $item) }}" class="flex gap-[8px]">
-                        @csrf
-                        <input name="note" maxlength="500" placeholder="What was fixed (optional)" class="{{ $input }}">
-                        <button type="submit" class="{{ $primary }}">Send again</button>
-                    </form>
-                @elseif ($item->status === RsbsaRequest::WITH_APCO)
-                    <p>Check the farmer's details (print the enrollment form), then send the request to DA or return it to OMAG.</p>
-                    <form method="POST" action="{{ route('rsbsa-requests.screen', $item) }}" class="flex gap-[8px]">
-                        @csrf
-                        <input type="hidden" name="pass" value="1">
-                        <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
-                        <button type="submit" class="{{ $primary }}">Send to DA</button>
-                    </form>
-                    <form method="POST" action="{{ route('rsbsa-requests.screen', $item) }}" class="flex gap-[8px]">
-                        @csrf
-                        <input type="hidden" name="pass" value="0">
-                        <input name="note" maxlength="500" required placeholder="What OMAG must fix" class="{{ $input }}">
-                        <button type="submit" class="{{ $secondary }}">Return to OMAG</button>
-                    </form>
                 @elseif ($item->status === RsbsaRequest::WITH_DA)
                     <p>Assign the farmer's RSBSA number (it is written on the profile), or deny the request.</p>
                     <form method="POST" action="{{ route('rsbsa-requests.decide', $item) }}" class="flex gap-[8px]">

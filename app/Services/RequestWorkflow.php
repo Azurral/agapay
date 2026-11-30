@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A request's way between offices (panel, Dec 4; Canva "OMAG > LGU" and "OMAG > DA" workflows):
+ * A request's way between offices (panel, Dec 4; group, Nov 30: LGU first, then DA):
  *
- *   LGU program: filed → OMAG checks → LGU has it (approved) or not (back to OMAG, which asks DA)
- *   DA program:  filed → OMAG checks → APCO screens (or returns it to OMAG) → DA approves or denies
+ *   filed → OMAG checks → LGU has it (approved) or not (back to OMAG, which asks DA) → DA approves or denies
+ *
+ * A program only DA has goes from OMAG straight to DA. APCO is not on a request's way; it signs the AR.
  *
  * Each step is taken by the office whose turn it is, written to the request's timeline and the audit trail, and the
  * next office is notified. An approval puts the farmer on the program in the current cycle (AssistanceRequestService).
@@ -34,23 +35,29 @@ final class RequestWorkflow
     }
 
     /**
-     * OMAG checked the request: an LGU program goes to LGU; a DA program, or one LGU did not have, goes to APCO. When
-     * LGU lacked it, OMAG names the DA program to ask for instead.
+     * OMAG checked the request: it goes to LGU first, or to DA when only DA has the program. When LGU did not have it,
+     * OMAG asks DA for the same program (or names another DA program).
      */
     public function forward(AssistanceRequest $request, User $actor, ?int $daProgramId = null, ?string $note = null): AssistanceRequest
     {
         return $this->step($request, $actor, function (AssistanceRequest $request) use ($daProgramId, $note) {
-            $toDa = $request->status === AssistanceRequest::NOT_AVAILABLE || $request->intervention->source === Intervention::SOURCE_DA;
-            if ($request->status === AssistanceRequest::NOT_AVAILABLE) {
-                $program = $daProgramId ? Intervention::where('source', Intervention::SOURCE_DA)->find($daProgramId) : null;
+            $lguLacked = $request->status === AssistanceRequest::NOT_AVAILABLE;
+            if ($lguLacked) {
+                $da = Intervention::active()->where('source', Intervention::SOURCE_DA);
+                $program = $daProgramId ? $da->find($daProgramId) : $da->whereRaw('LOWER(name) = ?', [mb_strtolower($request->intervention->name)])->first();
                 if ($program === null) {
-                    throw ValidationException::withMessages(['intervention_id' => 'LGU does not have it: choose the DA program to ask for.']);
+                    throw ValidationException::withMessages(['intervention_id' => 'DA has no program by that name: choose the DA program to ask for, or decline.']);
                 }
                 $request->intervention_id = $program->id;
             }
-            $request->status = $toDa ? AssistanceRequest::WITH_APCO : AssistanceRequest::WITH_LGU;
+            $toDa = $lguLacked || $request->intervention->source === Intervention::SOURCE_DA;
+            $request->status = $toDa ? AssistanceRequest::WITH_DA : AssistanceRequest::WITH_LGU;
 
-            return [$toDa ? 'Checked by OMAG and sent to APCO' : 'Checked by OMAG and sent to LGU', 'forwarded', $note];
+            return [match (true) {
+                $lguLacked => 'LGU does not have it: OMAG asked DA',
+                $toDa => 'Checked by OMAG and sent to DA (only DA has it)',
+                default => 'Checked by OMAG and sent to LGU',
+            }, 'forwarded', $note];
         });
     }
 
@@ -82,28 +89,6 @@ final class RequestWorkflow
             $request->status = AssistanceRequest::NOT_AVAILABLE;
 
             return ['LGU does not have it: back to OMAG to ask DA', 'not_available', $note];
-        });
-    }
-
-    /** APCO screens the request: sends it on to DA (the quantity may be corrected) or returns it to OMAG with a note. */
-    public function screen(AssistanceRequest $request, User $actor, bool $pass, ?string $note = null, ?float $quantity = null): AssistanceRequest
-    {
-        if (! $pass) {
-            $note = $this->reason((string) $note, 'Say what OMAG must fix before APCO sends it to DA.');
-        }
-
-        return $this->step($request, $actor, function (AssistanceRequest $request) use ($pass, $note, $quantity) {
-            if (! $pass) {
-                $request->status = AssistanceRequest::RETURNED;
-
-                return ['Returned to OMAG by APCO', 'returned', $note];
-            }
-            if ($quantity !== null) {
-                $request->quantity = $quantity;
-            }
-            $request->status = AssistanceRequest::WITH_DA;
-
-            return ['Screened by APCO and sent to DA', 'passed', $note];
         });
     }
 

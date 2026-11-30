@@ -70,13 +70,15 @@ class BeneficiaryRegistrationController extends Controller
             $photo = $request->file('valid_id_photo')->store('valid-ids', DamagePhoto::disk());
             $rsbsaId = $request->file('rsbsa_id_photo')?->store('valid-ids', DamagePhoto::disk());
             $formScan = $request->file('rsbsa_form_scan')->store('rsbsa-forms', DamagePhoto::disk());
+            $landProof = $request->file('ownership_proof')?->store('land-proofs', DamagePhoto::disk());
             $checks = $this->idChecks($request, $data);
             // The Administrator approves walk-ins, so their own registrations are verified at once.
             $approver = $request->user()->can('beneficiaries.approve');
 
             $beneficiary = Beneficiary::create([
-                ...Arr::except($data, ['valid_id_photo', 'rsbsa_id_photo', 'rsbsa_form_scan', 'consent']),
+                ...Arr::except($data, ['valid_id_photo', 'rsbsa_id_photo', 'rsbsa_form_scan', 'ownership_proof', 'consent']),
                 'rsbsa_form_scan' => $formScan,
+                'ownership_proof' => $landProof,
                 'valid_id_photo' => $photo,
                 'rsbsa_id_photo' => $rsbsaId,
                 'valid_id_key' => Beneficiary::validIdKey($data['valid_id_type'], $data['valid_id_number']),

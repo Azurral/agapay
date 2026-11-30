@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A farmer's RSBSA number, asked of DA (Canva "Users"): OMAG asks for a farmer without one, APCO screens it (or returns
- * it to OMAG with what to fix), DA assigns the number, which is written on the farmer's profile, or denies it. Each step
+ * A farmer's RSBSA number, asked of DA (Canva "Users"): OMAG asks for a farmer without one, and DA assigns the number,
+ * which is written on the farmer's profile, or denies it. Each step
  * is the turn of one office, kept on the request's timeline and the audit trail, and the next office is told.
  */
 final class RsbsaRequestWorkflow
@@ -29,30 +29,13 @@ final class RsbsaRequestWorkflow
         }
 
         return DB::transaction(function () use ($farmer, $actor, $note) {
-            $request = RsbsaRequest::create(['beneficiary_id' => $farmer->id, 'status' => RsbsaRequest::WITH_APCO, 'note' => $note, 'created_by' => $actor->id]);
+            $request = RsbsaRequest::create(['beneficiary_id' => $farmer->id, 'status' => RsbsaRequest::WITH_DA, 'note' => $note, 'created_by' => $actor->id]);
             WorkflowStep::record($request, $actor, 'asked', 'Asked by OMAG', $note);
             AuditLogger::record('RSBSA No. request: asked', $request, $request->label(), [], ['status' => $request->status], $actor);
             $this->tell($request, $actor, 'OMAG asks for an RSBSA number');
 
             return $request;
         });
-    }
-
-    /** OMAG sends a returned request again (after fixing what APCO asked). */
-    public function resend(RsbsaRequest $request, User $actor, ?string $note = null): RsbsaRequest
-    {
-        return $this->step($request, $actor, fn (RsbsaRequest $r) => [$r->status = RsbsaRequest::WITH_APCO, 'resent', 'Sent again by OMAG', $note]);
-    }
-
-    public function screen(RsbsaRequest $request, User $actor, bool $pass, ?string $note = null): RsbsaRequest
-    {
-        if (! $pass && Beneficiary::squish((string) $note) === null) {
-            throw ValidationException::withMessages(['note' => 'Say what OMAG must fix.']);
-        }
-
-        return $this->step($request, $actor, fn (RsbsaRequest $r) => $pass
-            ? [$r->status = RsbsaRequest::WITH_DA, 'passed', 'Screened by APCO and sent to DA', $note]
-            : [$r->status = RsbsaRequest::RETURNED, 'returned', 'Returned to OMAG by APCO', $note]);
     }
 
     /** DA assigns the number (unique, written on the profile) or denies the request with the reason. */

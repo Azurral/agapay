@@ -38,7 +38,7 @@
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip A</a>
                 <a href="{{ route('beneficiaries.rsbsa-slip', [$beneficiary, 'b']) }}" target="_blank" title="Change of farm parcel information"
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip B</a>
-                {{-- No RSBSA number yet: OMAG asks DA for it (APCO screens first). --}}
+                {{-- No RSBSA number yet: OMAG asks DA for it. --}}
                 @if (! $beneficiary->rsbsa_number)
                     @can('rsbsa.register')
                         <form method="POST" action="{{ route('rsbsa-requests.store', $beneficiary) }}">
@@ -168,6 +168,9 @@
                 @endif
                 @if ($beneficiary->rsbsa_form_scan)
                     <p class="mt-[2px]"><a href="{{ route('beneficiaries.rsbsa-form-scan', $beneficiary) }}" target="_blank" class="font-bold text-brand hover:underline">View the signed RSBSA Enrollment Form</a></p>
+                @endif
+                @if ($beneficiary->ownership_proof)
+                    <p class="mt-[2px]"><a href="{{ route('beneficiaries.ownership-proof', $beneficiary) }}" target="_blank" class="font-bold text-brand hover:underline">View the proof of land ownership</a></p>
                 @endif
             </div>
         </x-ui.card>

@@ -28,7 +28,7 @@ return new class extends Migration
         }
 
         foreach (self::NEW_PERMISSIONS as $slug) {
-            [$label, $group] = PermissionCatalog::PERMISSIONS[$slug];
+            [$label, $group] = PermissionCatalog::PERMISSIONS[$slug] ?? [$slug, 'Process'];   // requests.screen was removed later
             DB::table('permissions')->insertOrIgnore(['slug' => $slug, 'label' => $label, 'group' => $group, 'created_at' => now(), 'updated_at' => now()]);
         }
         foreach (self::NEW_ROLES as $slug => [$name, $short, $greeting]) {

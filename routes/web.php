@@ -77,7 +77,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::post('/beneficiaries', [BeneficiaryRegistrationController::class, 'store'])->middleware('can:rsbsa.register')->name('beneficiaries.store');
     // Claiming: the calendar of claiming days, each cycle's acknowledgment sheets and signed copies, and the
     // verification of records left unclaimed after the claiming period (forwarded to the next date, or closed).
-    Route::middleware('can:dashboard.view')->group(function () {
+    Route::middleware('can:claiming.view')->group(function () {
         Route::get('/claiming', [ClaimingController::class, 'index'])->name('claiming.index');
         Route::get('/claiming/{cycle}', [ClaimingController::class, 'show'])->name('claiming.show');
         Route::get('/claiming/signed/{sheet}', [ClaimingController::class, 'downloadSigned'])->name('claiming.signed.download');
@@ -104,6 +104,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     });
     Route::get('/validation-proofs/{proof}/file', [ValidationProofController::class, 'file'])
         ->middleware('can.any:beneficiaries.approve,interventions.validate')->name('validation-proofs.file');
+    Route::get('/beneficiaries/{beneficiary}/ownership-proof', [WalkInApprovalController::class, 'ownershipProof'])->middleware('can:beneficiaries.view')->name('beneficiaries.ownership-proof');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-form-scan', [WalkInApprovalController::class, 'formScan'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-form-scan');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-id', [WalkInApprovalController::class, 'rsbsaPhoto'])->middleware('can:beneficiaries.view')->name('beneficiaries.rsbsa-id');
     Route::get('/beneficiaries/{beneficiary}/rsbsa-slip/{kind}', [BeneficiaryController::class, 'rsbsaSlip'])->whereIn('kind', ['a', 'b'])
@@ -115,8 +116,9 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     Route::middleware('can:interventions.view')->group(function () {
         Route::get('/interventions', [InterventionController::class, 'index'])->name('interventions.index');
         Route::get('/interventions/da', [InterventionController::class, 'list'])->defaults('source', Intervention::SOURCE_DA)->name('interventions.da');
-        Route::get('/interventions/lgu', [InterventionController::class, 'list'])->defaults('source', Intervention::SOURCE_LGU)->name('interventions.lgu');
     });
+    Route::get('/interventions/lgu', [InterventionController::class, 'list'])->defaults('source', Intervention::SOURCE_LGU)
+        ->middleware('can:interventions.view_lgu')->name('interventions.lgu');
     Route::middleware('can:interventions.archive')->group(function () {
         Route::get('/interventions/{source}/archived', [InterventionController::class, 'archived'])
             ->whereIn('source', Intervention::SOURCES)->name('interventions.archived');
@@ -145,33 +147,31 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/assistance-requests/create', [AssistanceRequestController::class, 'create'])->name('assistance-requests.create');
         Route::post('/assistance-requests', [AssistanceRequestController::class, 'store'])->name('assistance-requests.store');
     });
+    // Only OMAG exports (group, Nov 30): no file goes back and forth between offices.
     Route::get('/assistance-requests/export', [AssistanceRequestController::class, 'export'])
-        ->middleware('can:interventions.view')->name('assistance-requests.export');
+        ->middleware(['can:requests.view', 'can:export.run'])->name('assistance-requests.export');
     Route::get('/assistance-requests/{assistanceRequest}/photos/{photo}', [AssistanceRequestController::class, 'photo'])
-        ->middleware('can.any:interventions.view,requests.create')->name('assistance-requests.photo');
+        ->middleware('can.any:requests.view,requests.create')->name('assistance-requests.photo');
     // A request's way between offices (panel, Dec 4): the list, its page, and the step of the office whose turn it is.
-    Route::middleware('can.any:interventions.view,requests.create')->group(function () {
+    Route::middleware('can.any:requests.view,requests.create')->group(function () {
         Route::get('/requests', [RequestWorkflowController::class, 'index'])->name('assistance-requests.index');
         Route::get('/assistance-requests/{assistanceRequest}', [RequestWorkflowController::class, 'show'])->name('assistance-requests.show');
     });
     Route::post('/assistance-requests/{assistanceRequest}/forward', [RequestWorkflowController::class, 'forward'])->middleware('can:requests.forward')->name('assistance-requests.forward');
     Route::post('/assistance-requests/{assistanceRequest}/decline', [RequestWorkflowController::class, 'decline'])->middleware('can:requests.forward')->name('assistance-requests.decline');
     Route::post('/assistance-requests/{assistanceRequest}/lgu', [RequestWorkflowController::class, 'confirmLgu'])->middleware('can:requests.confirm_lgu')->name('assistance-requests.lgu');
-    Route::post('/assistance-requests/{assistanceRequest}/screen', [RequestWorkflowController::class, 'screen'])->middleware('can:requests.screen')->name('assistance-requests.screen');
     Route::post('/assistance-requests/{assistanceRequest}/decide', [RequestWorkflowController::class, 'decide'])->middleware('can:requests.decide')->name('assistance-requests.decide');
     // Farmer Needs Survey: OMAG records; DA and LGU see the totals for the planning workshop.
     Route::get('/farmer-needs', [FarmerNeedController::class, 'index'])->middleware('can:needs.view')->name('farmer-needs.index');
-    Route::get('/farmer-needs/export', [FarmerNeedController::class, 'export'])->middleware('can:needs.view')->name('farmer-needs.export');
+    Route::get('/farmer-needs/export', [FarmerNeedController::class, 'export'])->middleware(['can:needs.view', 'can:export.run'])->name('farmer-needs.export');
     Route::post('/farmer-needs', [FarmerNeedController::class, 'store'])->middleware('can:needs.manage')->name('farmer-needs.store');
     Route::delete('/farmer-needs/{farmerNeed}', [FarmerNeedController::class, 'destroy'])->middleware('can:needs.manage')->name('farmer-needs.destroy');
-    // RSBSA number requests: OMAG asks → APCO screens → DA assigns the number.
+    // RSBSA number requests: OMAG asks → DA assigns the number.
     Route::middleware('can:rsbsa_requests.view')->group(function () {
         Route::get('/rsbsa-requests', [RsbsaRequestController::class, 'index'])->name('rsbsa-requests.index');
         Route::get('/rsbsa-requests/{rsbsaRequest}', [RsbsaRequestController::class, 'show'])->name('rsbsa-requests.show');
     });
     Route::post('/beneficiaries/{beneficiary}/rsbsa-request', [RsbsaRequestController::class, 'store'])->middleware('can:rsbsa.register')->name('rsbsa-requests.store');
-    Route::post('/rsbsa-requests/{rsbsaRequest}/resend', [RsbsaRequestController::class, 'resend'])->middleware('can:rsbsa.register')->name('rsbsa-requests.resend');
-    Route::post('/rsbsa-requests/{rsbsaRequest}/screen', [RsbsaRequestController::class, 'screen'])->middleware('can:requests.screen')->name('rsbsa-requests.screen');
     Route::post('/rsbsa-requests/{rsbsaRequest}/decide', [RsbsaRequestController::class, 'decide'])->middleware('can:requests.decide')->name('rsbsa-requests.decide');
     Route::post('/rsbsa-requests/{rsbsaRequest}/messages', [RsbsaRequestController::class, 'message'])->middleware('can:messages.post')->name('rsbsa-requests.message');
     // Acknowledgment receipts between offices: farmers sign → OMAG signs → APCO signs (DA) → DA or LGU receives.
@@ -198,7 +198,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/damage-reports', [DamageReportController::class, 'index'])->name('damage.index');
         // Before /damage-reports/{report}, so "export" and "pdf" are not read as report ids.
         Route::get('/damage-reports/export', [DamageExportController::class, 'excel'])->middleware('can:export.run')->name('damage.export');
-        Route::get('/damage-reports/pdf', [DamageExportController::class, 'pdf'])->name('damage.pdf');
+        Route::get('/damage-reports/pdf', [DamageExportController::class, 'pdf'])->middleware('can:reports.generate')->name('damage.pdf');
         Route::get('/damage-reports/{report}', [DamageReportController::class, 'show'])->withTrashed()->name('damage.show');
         Route::get('/damage-photos/{photo}', DamagePhotoController::class)->name('damage.photos.show');
     });

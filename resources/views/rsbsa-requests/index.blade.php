@@ -1,6 +1,6 @@
 @php($cols = 'grid-cols-[110px_1.4fr_140px_1fr_190px_90px]')
 <x-layouts.app title="RSBSA NO. REQUESTS">
-    {{-- RSBSA number requests (Canva "Users"): OMAG asks → APCO screens → DA assigns the number. --}}
+    {{-- RSBSA number requests (Canva "Users"): OMAG asks → DA assigns the number. --}}
     <x-ui.card title="RSBSA No. Requests">
         <x-slot:actions>
             <div class="-mt-[6px] flex gap-[8px] text-[13px] font-bold">
@@ -8,7 +8,7 @@
                 <a href="{{ route('rsbsa-requests.index', ['show' => 'all']) }}" @class(['rounded-[50px] px-[14px] py-[6px]', 'bg-brand text-white' => $all, 'border-[1.5px] border-brand-soft' => ! $all])>All requests</a>
             </div>
         </x-slot:actions>
-        <p class="mt-[8px] text-[13px] text-arrow">For a farmer without an RSBSA number: open the farmer's profile and press <b>Request RSBSA No.</b> APCO screens the request, then DA assigns the number, which is written on the profile.</p>
+        <p class="mt-[8px] text-[13px] text-arrow">For a farmer without an RSBSA number: open the farmer's profile and press <b>Request RSBSA No.</b> DA assigns the number, which is written on the profile.</p>
         <div class="mt-[12px] grid {{ $cols }} pl-[4px] text-[13px] font-medium text-muted" aria-hidden="true">
             <span>Asked</span><span>Farmer</span><span>Barangay</span><span>RSBSA No.</span><span class="text-center">Where it is</span><span></span>
         </div>

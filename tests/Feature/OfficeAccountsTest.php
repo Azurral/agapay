@@ -34,10 +34,22 @@ it('seeds one account per office, each saying its office', function (string $use
 it('gives each office its own menu from the one story-ordered list', function (string $username, array $labels) {
     expect(array_column(Navigation::items(User::where('username', $username)->sole()), 'label'))->toBe($labels);
 })->with([
-    'DA' => ['DA_01', ['Home', 'Upload Excel', 'RSBSA No. Requests', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'Download Reports', 'Export List', 'How it works']],
-    'APCO' => ['APCO_01', ['Home', 'RSBSA No. Requests', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'How it works']],
-    'LGU' => ['LGU_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Download Reports', 'How it works']],
+    // Group, Nov 30: only OMAG uploads and exports; DA has no LGU list or needs survey; APCO only the AR and the DA list.
+    'DA' => ['DA_01', ['Home', 'RSBSA No. Requests', 'Requests', 'DA Intervention', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'How it works']],
+    'APCO' => ['APCO_01', ['Home', 'DA Intervention', 'Receipts (AR)', 'How it works']],
+    'LGU' => ['LGU_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'How it works']],
     'Barangay' => ['Brgy_Samoki_01', ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Receipts (AR)', 'How it works']],
+]);
+
+it('keeps the pages an office no longer has closed, even by direct link', function (string $username, array $closed) {
+    $this->actingAs(User::where('username', $username)->sole());
+    foreach ($closed as $url) {
+        $this->get($url)->assertForbidden();
+    }
+})->with([
+    'DA: no files, LGU list or survey' => ['DA_01', ['/import', '/export', '/reports', '/interventions/lgu', '/farmer-needs', '/assistance-requests/export', '/damage-reports/pdf']],
+    'APCO: only the AR and the DA list' => ['APCO_01', ['/requests', '/interventions/lgu', '/claiming', '/damage-reports', '/rsbsa-requests']],
+    'LGU: no report downloads' => ['LGU_01', ['/reports', '/export', '/import', '/assistance-requests/export', '/farmer-needs/export']],
 ]);
 
 it('needs a barangay for a Barangay Secretary account, and clears it for other roles', function () {

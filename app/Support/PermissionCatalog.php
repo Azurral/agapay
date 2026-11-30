@@ -17,7 +17,8 @@ final class PermissionCatalog
         'beneficiaries.manage' => ['Add and edit beneficiary profiles', 'Beneficiaries'],
         'rsbsa.register' => ['Add beneficiaries', 'Beneficiaries'],
         'beneficiaries.approve' => ['Approve walk-in registrations', 'Beneficiaries'],
-        'interventions.view' => ['View DA and LGU intervention lists', 'Interventions'],
+        'interventions.view' => ['View the DA intervention list', 'Interventions'],
+        'interventions.view_lgu' => ['View the LGU intervention list', 'Interventions'],
         'interventions.validate' => ['Change eligibility status (e.g. Deceased, Duplicate)', 'Interventions'],
         'interventions.claim' => ['Process intervention claims', 'Interventions'],
         'interventions.archive' => ['Archive and restore intervention records', 'Interventions'],
@@ -25,6 +26,8 @@ final class PermissionCatalog
         'cycles.manage' => ['Manage distribution cycles', 'Interventions'],
         'programs.manage' => ['Manage DA and LGU programs', 'Interventions'],
         'requests.create' => ['File assistance requests', 'Interventions'],
+        'requests.view' => ['View assistance requests', 'Interventions'],
+        'claiming.view' => ['View the claiming calendar', 'Interventions'],
         'requests.decide' => ['Approve or deny assistance requests', 'Interventions'],
         'inventory.view' => ['View inventory', 'Inventory'],
         'inventory.manage' => ['Record stock movements', 'Inventory'],
@@ -36,9 +39,8 @@ final class PermissionCatalog
         'export.run' => ['Export beneficiary lists', 'Data'],
         'reports.generate' => ['Generate reports', 'Reports'],
         // The process between offices (panel, Dec 4). Which step an account may take also depends on its office.
-        'requests.forward' => ['Check requests and send them on to LGU or APCO (OMAG)', 'Process'],
+        'requests.forward' => ['Check requests and send them on to LGU or DA (OMAG)', 'Process'],
         'requests.confirm_lgu' => ['Confirm whether LGU has the program (LGU)', 'Process'],
-        'requests.screen' => ['Screen requests before DA decides (APCO)', 'Process'],
         'ar.view' => ['View acknowledgment receipts', 'Process'],
         'ar.sign' => ['Sign acknowledgment receipts for the office', 'Process'],
         'ar.receive' => ['Receive signed acknowledgment receipts (DA or LGU)', 'Process'],
@@ -56,29 +58,32 @@ final class PermissionCatalog
 
     private const AGRITECH_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view',
-        'interventions.view', 'interventions.validate', 'interventions.claim',
-        'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create',
+        'interventions.view', 'interventions.view_lgu', 'interventions.validate', 'interventions.claim', 'claiming.view',
+        'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create', 'requests.view',
         'requests.forward', 'ar.view', 'ar.sign', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
     ];
 
     private const ENCODER_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view', 'beneficiaries.manage', 'rsbsa.register',
-        'intervention_records.manage', 'interventions.claim',
+        'intervention_records.manage', 'interventions.claim', 'claiming.view',
         'inventory.view', 'inventory.manage', 'import.run',
         'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
     ];
 
     /**
-     * The other offices (Canva "Users", Dec 4): DA decides requests, uploads the masterlist and receives the AR; APCO
-     * screens requests and signs the AR; LGU confirms its programs and receives its ARs; a barangay secretary handles
-     * claiming, files LGU requests and signs the AR for their own barangay.
+     * The other offices (Canva "Users", Dec 4; group, Nov 30): only OMAG uploads and exports, so no file goes back and
+     * forth between offices. DA decides the requests LGU cannot give and receives the AR; APCO only signs the AR and
+     * sees the DA list; LGU confirms its programs and receives its ARs; a barangay secretary sees its farmers and the
+     * schedule, files requests and signs the AR for their own barangay.
      */
     private const OFFICE_DEFAULTS = [
-        Role::DA => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.decide', 'import.run', 'damage.view',
-            'reports.generate', 'export.run', 'ar.view', 'ar.receive', 'messages.post', 'rsbsa_requests.view', 'needs.view'],
-        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.screen', 'damage.view', 'ar.view', 'ar.sign', 'messages.post', 'rsbsa_requests.view'],
-        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'requests.confirm_lgu', 'reports.generate', 'ar.view', 'ar.receive', 'messages.post', 'needs.view'],
-        Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
+        Role::DA => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'claiming.view', 'requests.view', 'requests.decide',
+            'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'rsbsa_requests.view'],
+        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'ar.view', 'ar.sign', 'messages.post'],
+        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
+            'requests.confirm_lgu', 'ar.view', 'ar.receive', 'messages.post', 'needs.view'],
+        Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
+            'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
     ];
 
     /** @return array<string, list<string>> role slug => permission slugs */

@@ -19,7 +19,9 @@
                         @endforeach
                     </select>
                 </label>
-                <a href="{{ route('farmer-needs.export', ['year' => $year]) }}" class="border-gradient pill-button rounded-[50px] px-[14px] py-[6px] text-[13px] font-bold">Export as .xlsx</a>
+                @can('export.run')
+                    <a href="{{ route('farmer-needs.export', ['year' => $year]) }}" class="border-gradient pill-button rounded-[50px] px-[14px] py-[6px] text-[13px] font-bold">Export as .xlsx</a>
+                @endcan
             </form>
         </x-slot:actions>
         <p class="mt-[8px] text-[13px] text-arrow">What the farmers need, from OMAG's survey, walk-in requests and barangay meetings. The totals below are the input of the yearly planning workshop with DA and LGU.</p>

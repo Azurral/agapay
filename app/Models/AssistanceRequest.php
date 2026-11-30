@@ -32,18 +32,13 @@ class AssistanceRequest extends Model
     /** Filed: OMAG checks it first. */
     public const PENDING = 'pending';
 
-    /** An LGU program: LGU says whether it has it. */
+    /** LGU is asked first: it says whether it has the program. */
     public const WITH_LGU = 'with_lgu';
 
-    /** LGU does not have it: back at OMAG, which asks DA (through APCO) instead. */
+    /** LGU does not have it: back at OMAG, which asks DA instead. */
     public const NOT_AVAILABLE = 'not_available';
 
-    /** A DA program (or one LGU lacks): APCO screens it before DA. */
-    public const WITH_APCO = 'with_apco';
-
-    /** APCO sent it back to OMAG with a note (e.g. RSBSA No. missing). */
-    public const RETURNED = 'returned';
-
+    /** Only DA has the program, or LGU did not: DA approves or denies. */
     public const WITH_DA = 'with_da';
 
     public const APPROVED = 'approved';
@@ -52,20 +47,17 @@ class AssistanceRequest extends Model
 
     public const STATUSES = [
         self::PENDING => 'At OMAG', self::WITH_LGU => 'With LGU', self::NOT_AVAILABLE => 'Not at LGU: back at OMAG',
-        self::WITH_APCO => 'With APCO', self::RETURNED => 'Returned to OMAG', self::WITH_DA => 'With DA',
-        self::APPROVED => 'Approved', self::DENIED => 'Denied',
+        self::WITH_DA => 'With DA', self::APPROVED => 'Approved', self::DENIED => 'Denied',
     ];
 
     /** Still moving between offices. */
-    public const OPEN = [self::PENDING, self::WITH_LGU, self::NOT_AVAILABLE, self::WITH_APCO, self::RETURNED, self::WITH_DA];
+    public const OPEN = [self::PENDING, self::WITH_LGU, self::NOT_AVAILABLE, self::WITH_DA];
 
     /** status => [office whose turn it is, permission that office needs] */
     public const TURNS = [
         self::PENDING => [Role::OFFICE_OMAG, 'requests.forward'],
         self::NOT_AVAILABLE => [Role::OFFICE_OMAG, 'requests.forward'],
-        self::RETURNED => [Role::OFFICE_OMAG, 'requests.forward'],
         self::WITH_LGU => [Role::OFFICE_LGU, 'requests.confirm_lgu'],
-        self::WITH_APCO => [Role::OFFICE_APCO, 'requests.screen'],
         self::WITH_DA => [Role::OFFICE_DA, 'requests.decide'],
     ];
 
@@ -133,11 +125,11 @@ class AssistanceRequest extends Model
         return $turn !== null && $user->office() === $turn[0] && $user->hasPermission($turn[1]);
     }
 
-    /** Goes the DA way: a DA program, or an LGU program LGU did not have. */
+    /** Goes to DA: a program only DA has, or one LGU did not have. */
     public function isDaPath(): bool
     {
         return $this->intervention?->source === Intervention::SOURCE_DA
-            || in_array($this->status, [self::NOT_AVAILABLE, self::WITH_APCO, self::RETURNED, self::WITH_DA], true)
+            || in_array($this->status, [self::NOT_AVAILABLE, self::WITH_DA], true)
             || $this->steps->contains('action', 'not_available');
     }
 
@@ -156,7 +148,6 @@ class AssistanceRequest extends Model
             $steps[] = ['lgu', Role::OFFICE_LGU, in_array('not_available', $acted, true) ? 'LGU: not available' : 'LGU confirms'];
         }
         if ($this->isDaPath()) {
-            $steps[] = ['apco', Role::OFFICE_APCO, 'APCO screens'];
             $steps[] = ['da', Role::OFFICE_DA, 'DA decides'];
         }
         $steps[] = ['decided', null, $this->status === self::DENIED ? 'Denied' : 'Approved'];
@@ -164,9 +155,8 @@ class AssistanceRequest extends Model
 
         // The step being waited for; everything before it is done.
         $current = match ($this->status) {
-            self::PENDING, self::RETURNED, self::NOT_AVAILABLE => 'omag',
+            self::PENDING, self::NOT_AVAILABLE => 'omag',
             self::WITH_LGU => 'lgu',
-            self::WITH_APCO => 'apco',
             self::WITH_DA => 'da',
             self::APPROVED => $this->isReleased() ? null : 'released',
             default => null,
@@ -176,7 +166,6 @@ class AssistanceRequest extends Model
             'filed' => true,
             'omag' => array_intersect($acted, ['forwarded', 'declined']) !== [],
             'lgu' => array_intersect($acted, ['available', 'not_available']) !== [],
-            'apco' => array_intersect($acted, ['passed', 'returned']) !== [],
             'da' => array_intersect($acted, ['approved', 'denied']) !== [],
         ];
         $keys = array_column($steps, 0);

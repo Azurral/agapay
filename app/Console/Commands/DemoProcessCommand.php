@@ -55,11 +55,11 @@ class DemoProcessCommand extends Command
         $lguRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_LGU)->values();
         $daRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_DA)->values();
         $this->attempt(fn () => $requests->forward($lguRequests[0], $omag, null, 'Farmer is in the masterlist.'));      // now with LGU
-        $this->attempt(fn () => $requests->forward($daRequests[0], $omag, null, 'Damage photos attached.'));          // now with APCO
-        if (isset($daRequests[1])) {
-            $this->attempt(function () use ($requests, $daRequests, $omag, $apco) {
-                $requests->forward($daRequests[1], $omag);
-                $requests->screen($daRequests[1], $apco, true, 'Checked against the RSBSA list.');                        // now with DA
+        $this->attempt(fn () => $requests->forward($daRequests[0], $omag, null, 'Damage photos attached.'));          // only DA has it: with DA
+        if (isset($lguRequests[1])) {
+            $this->attempt(function () use ($requests, $lguRequests, $omag, $lgu) {
+                $requests->forward($lguRequests[1], $omag);
+                $requests->confirmLgu($lguRequests[1], $lgu, false, 'No stock left this quarter.');                    // back at OMAG to ask DA
             });
         }
 

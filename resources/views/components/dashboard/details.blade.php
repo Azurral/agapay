@@ -146,7 +146,7 @@
                             </tbody>
                         </table>
                     </div>
-                    @can('interventions.view')
+                    @can($p['source'] === 'lgu' ? 'interventions.view_lgu' : 'interventions.view')
                         <a href="{{ $programUrl($p) }}" class="mt-[12px] inline-block font-bold text-brand hover:underline">Open the records of this program &rsaquo;</a>
                     @endcan
                 </div>
@@ -179,8 +179,8 @@
                 </tbody>
             </table>
         </div>
-        @can('interventions.view')
-            <a href="{{ route('interventions.lgu', ['tab' => 'requests']) }}" class="mt-[12px] inline-block text-[13px] font-bold text-brand hover:underline">Open the LGU Requests tab to decide &rsaquo;</a>
+        @can('requests.view')
+            <a href="{{ route('assistance-requests.index') }}" class="mt-[12px] inline-block text-[13px] font-bold text-brand hover:underline">Open the requests &rsaquo;</a>
         @endcan
     </x-ui.modal>
 @endisset

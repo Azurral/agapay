@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** RSBSA number requests between OMAG, APCO and DA: the list, one request's page, and each office's step. */
+/** RSBSA number requests between OMAG and DA: the list, one request's page, and each office's step. */
 class RsbsaRequestController extends Controller
 {
     public function __construct(private readonly RsbsaRequestWorkflow $workflow) {}
@@ -47,17 +47,7 @@ class RsbsaRequestController extends Controller
             return back()->withErrors(['rsbsa_request' => $e->getMessage()]);
         }
 
-        return redirect()->route('rsbsa-requests.show', $asked)->with('status', 'RSBSA number requested for '.$beneficiary->fullName().'. APCO screens it next.');
-    }
-
-    public function resend(Request $request, RsbsaRequest $rsbsaRequest): RedirectResponse
-    {
-        return $this->attempt(fn () => $this->workflow->resend($rsbsaRequest, $request->user(), $this->text($request, 'note')));
-    }
-
-    public function screen(Request $request, RsbsaRequest $rsbsaRequest): RedirectResponse
-    {
-        return $this->attempt(fn () => $this->workflow->screen($rsbsaRequest, $request->user(), $request->boolean('pass'), $this->text($request, 'note')));
+        return redirect()->route('rsbsa-requests.show', $asked)->with('status', 'RSBSA number requested for '.$beneficiary->fullName().'. DA assigns it next.');
     }
 
     public function decide(Request $request, RsbsaRequest $rsbsaRequest): RedirectResponse
@@ -75,7 +65,7 @@ class RsbsaRequestController extends Controller
         $user = $request->user();
         WorkflowMessage::create(['subject_type' => $rsbsaRequest->getMorphClass(), 'subject_id' => $rsbsaRequest->id,
             'user_id' => $user->id, 'office' => $user->office(), 'body' => mb_substr($body, 0, 2000)]);
-        foreach (array_diff([Role::OFFICE_OMAG, Role::OFFICE_APCO, Role::OFFICE_DA], [$user->office()]) as $office) {
+        foreach (array_diff([Role::OFFICE_OMAG, Role::OFFICE_DA], [$user->office()]) as $office) {
             OfficeNotifier::notify($office, 'messages.post', $rsbsaRequest->label(), "Message from {$user->username}: ".mb_strimwidth($body, 0, 80, '…'),
                 route('rsbsa-requests.show', $rsbsaRequest), $user);
         }

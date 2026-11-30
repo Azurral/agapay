@@ -28,7 +28,7 @@ class AssistanceRequestController extends Controller
     public function create(Request $request): View
     {
         return view('assistance-requests.create', [
-            'interventions' => Intervention::active()->orderBy('name')->get(['id', 'source', 'name']),
+            'interventions' => Intervention::requestable(),
             'disasters' => Disaster::orderByDesc('occurred_on')->orderByDesc('id')->get(['id', 'name']),
             'crops' => Crop::orderBy('name')->get(['id', 'name']),
             'recent' => AssistanceRequest::with(['beneficiary', 'intervention', 'record'])

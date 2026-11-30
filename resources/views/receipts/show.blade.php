@@ -54,7 +54,7 @@
                     <p class="text-arrow">{{ $waitingFor ? "This receipt is waiting for {$waitingFor}." : 'This receipt was received. Nothing more to do.' }}</p>
                 @elseif ($stage === AcknowledgmentReceipt::FARMERS)
                     <p>Upload the farmers' signed sheet on the claiming day's page.</p>
-                    <a href="{{ route('claiming.show', $receipt->cycle) }}" class="bg-brand-button gradient-button inline-block rounded-[50px] px-[18px] py-[9px] text-center text-[13px] font-bold text-white">Open the claiming day</a>
+                    @can('claiming.view')<a href="{{ route('claiming.show', $receipt->cycle) }}" class="bg-brand-button gradient-button inline-block rounded-[50px] px-[18px] py-[9px] text-center text-[13px] font-bold text-white">Open the claiming day</a>@endcan
                 @elseif (in_array($stage, [AcknowledgmentReceipt::OMAG, AcknowledgmentReceipt::APCO], true))
                     <p>Check the farmers' signed sheet, then sign the AR for your office: the AR opens, you draw or attach your signature, and it is printed on the AR with your name and the time.</p>
                     <button type="button" x-data @click="$dispatch('open-modal', 'sign-ar')" class="bg-brand-button gradient-button h-[38px] w-full rounded-[50px] text-[13px] font-bold text-white">Sign the AR</button>

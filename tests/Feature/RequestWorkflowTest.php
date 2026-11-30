@@ -42,7 +42,7 @@ it('takes an LGU request from OMAG to LGU, which approves it into the current cy
         ->and(AuditLog::where('action', 'Request: LGU has it: approved')->exists())->toBeTrue();
 });
 
-it('sends an LGU request LGU does not have back to OMAG, which asks DA through APCO', function () {
+it('sends a request LGU does not have back to OMAG, which asks DA for another program', function () {
     $request = ($this->file)('lgu', 'Emergency Seedlings');
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
 
@@ -51,25 +51,41 @@ it('sends an LGU request LGU does not have back to OMAG, which asks DA through A
     ($this->as)('LGU_01')->post(route('assistance-requests.lgu', $request), ['available' => 0, 'note' => 'No stock this quarter']);
     expect($request->fresh()->status)->toBe('not_available');
 
+    // DA has no Emergency Seedlings: OMAG names the DA program to ask for (or declines).
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request))
-        ->assertSessionHasErrorsIn('workflow', ['intervention_id' => 'LGU does not have it: choose the DA program to ask for.']);
+        ->assertSessionHasErrorsIn('workflow', ['intervention_id' => 'DA has no program by that name: choose the DA program to ask for, or decline.']);
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request), ['intervention_id' => program('da', 'Certified Rice Seeds')->id]);
 
     $request = $request->fresh();
-    expect($request->status)->toBe('with_apco')->and($request->intervention->name)->toBe('Certified Rice Seeds')
-        ->and(collect($request->stepper())->pluck('label')->all())->toBe(['Filed', 'OMAG checks', 'LGU: not available', 'APCO screens', 'DA decides', 'Approved', 'Released']);
+    expect($request->status)->toBe('with_da')->and($request->intervention->name)->toBe('Certified Rice Seeds')
+        ->and(collect($request->stepper())->pluck('label')->all())->toBe(['Filed', 'OMAG checks', 'LGU: not available', 'DA decides', 'Approved', 'Released'])
+        ->and(($this->user)('DA_01')->unreadNotifications->first()->data['body'])->toBe('LGU does not have it: OMAG asked DA. It is your turn.');
 });
 
-it('takes a DA request through APCO, who may return it, to DA, who decides', function () {
-    $request = ($this->file)('da', 'Certified Rice Seeds', 'Juan', 'Dela Cruz');
-    ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
-    expect($request->fresh()->status)->toBe('with_apco');
+it('asks LGU first for a program both offices have, then DA for the same program, with no APCO step', function () {
+    $request = ($this->file)('lgu', 'Complete Fertilizer');
+    expect($request->intervention->source)->toBe('lgu');   // LGU's is asked first
 
-    ($this->as)('APCO_01')->post(route('assistance-requests.screen', $request), ['pass' => 0, 'note' => 'Attach the farm photo']);
-    expect($request->fresh()->status)->toBe('returned');
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
-    ($this->as)('APCO_01')->post(route('assistance-requests.screen', $request), ['pass' => 1, 'quantity' => '1']);
-    expect($request->fresh())->status->toBe('with_da')->quantity->toEqual('1.00');
+    ($this->as)('LGU_01')->post(route('assistance-requests.lgu', $request), ['available' => 0, 'note' => 'No stock this quarter']);
+    ($this->as)('Agritech_02')->get(route('assistance-requests.show', $request))
+        ->assertSee('LGU does not have it. Ask DA for it')->assertSee('Send to DA')->assertDontSee('APCO');
+    ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request))->assertSessionHasNoErrors();   // same program, at DA
+    expect($request->fresh())->status->toBe('with_da')->intervention->source->toBe('da');
+
+    ($this->as)('DA_01')->post(route('assistance-requests.decide', $request), ['approve' => 1])->assertSessionHasNoErrors();
+    $request = $request->fresh();
+    expect($request->status)->toBe('approved')->and($request->record->intervention->sourcedName())->toBe('DA - Complete Fertilizer')
+        ->and($request->steps()->pluck('action')->all())->toBe(['filed', 'forwarded', 'not_available', 'forwarded', 'approved']);
+});
+
+it('sends a program only DA has from OMAG straight to DA, who decides', function () {
+    $request = ($this->file)('da', 'Certified Rice Seeds', 'Juan', 'Dela Cruz');
+    ($this->as)('Agritech_02')->get(route('assistance-requests.show', $request))->assertSee('Only DA has this program')->assertSee('Send to DA');
+    ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
+    expect($request->fresh()->status)->toBe('with_da')
+        ->and(($this->user)('DA_01')->unreadNotifications->first()->data['body'])->toBe('Checked by OMAG and sent to DA (only DA has it). It is your turn.')
+        ->and(($this->user)('APCO_01')->unreadNotifications()->count())->toBe(0);
 
     ($this->as)('DA_01')->post(route('assistance-requests.decide', $request), ['approve' => 0, 'note' => ''])
         ->assertSessionHasErrorsIn('workflow', ['note' => 'Say why DA denies the request.']);
@@ -77,9 +93,9 @@ it('takes a DA request through APCO, who may return it, to DA, who decides', fun
 
     $request = $request->fresh();
     expect($request)->status->toBe('denied')->decision_note->toBe('Already received this season')
-        ->and($request->steps()->pluck('action')->all())->toBe(['filed', 'forwarded', 'returned', 'forwarded', 'passed', 'denied'])
+        ->and($request->steps()->pluck('action')->all())->toBe(['filed', 'forwarded', 'denied'])
         ->and(collect($request->stepper())->pluck('state', 'label')->all())
-        ->toMatchArray(['Filed' => 'done', 'OMAG checks' => 'done', 'APCO screens' => 'done', 'DA decides' => 'done', 'Denied' => 'stopped', 'Released' => 'todo']);
+        ->toBe(['Filed' => 'done', 'OMAG checks' => 'done', 'DA decides' => 'done', 'Denied' => 'stopped', 'Released' => 'todo']);
 });
 
 it("refuses a step out of the office's turn, and keeps each step behind its permission", function () {
@@ -107,22 +123,36 @@ it('lists what waits for each office and shows the stepper and the step on the r
         ->assertSee('This request is waiting for Office of the Municipal Agriculturist (OMAG).')->assertDontSee('Available: approve');
 });
 
-it('keeps messages on the request and tells the other offices', function () {
+it('keeps messages on the request and tells the other offices on its way', function () {
     $request = ($this->file)('da', 'Certified Rice Seeds', 'Juan', 'Dela Cruz');
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
 
-    ($this->as)('APCO_01')->post(route('assistance-requests.message', $request), ['body' => 'Is the RSBSA No. correct?'])->assertSessionHas('status', 'Message sent.');
+    ($this->as)('DA_01')->post(route('assistance-requests.message', $request), ['body' => 'Is the RSBSA No. correct?'])->assertSessionHas('status', 'Message sent.');
 
-    expect($request->messages()->sole())->office->toBe('apco')->body->toBe('Is the RSBSA No. correct?')
-        ->and(collect(($this->user)('DA_01')->notifications)->pluck('data.body'))->toContain('Message from APCO_01: Is the RSBSA No. correct?');
-    ($this->as)('DA_01')->get(route('assistance-requests.show', $request))->assertSee('Is the RSBSA No. correct?');
-    expect(($this->user)('DA_01')->unreadNotifications()->count())->toBe(0);   // opening the request reads them
+    expect($request->messages()->sole())->office->toBe('da')->body->toBe('Is the RSBSA No. correct?')
+        ->and(collect(($this->user)('Agritech_02')->notifications)->pluck('data.body'))->toContain('Message from DA_01: Is the RSBSA No. correct?')
+        ->and(($this->user)('LGU_01')->notifications()->count())->toBe(0);   // LGU was never asked for this one
+    ($this->as)('Agritech_02')->get(route('assistance-requests.show', $request))->assertSee('Is the RSBSA No. correct?');
+    expect(($this->user)('Agritech_02')->unreadNotifications()->where('data->url', route('assistance-requests.show', $request))->count())->toBe(0);
 });
 
-it('lets a barangay file LGU requests only, for its own farmers', function () {
+it('lets a barangay ask for any program by name only, with no DA or LGU to choose', function () {
+    ($this->as)('Brgy_Samoki_01')->get('/assistance-requests/create')->assertOk()
+        ->assertSee('Select what the farmer needs')->assertDontSee('DA / LGU')->assertDontSee('DA - Department of Agriculture');
+    expect(substr_count(($this->as)('Brgy_Samoki_01')->get('/assistance-requests/create')->getContent(), '>Complete Fertilizer</option>'))->toBe(1);
+
     ($this->as)('Brgy_Samoki_01')->post('/assistance-requests', [
         'beneficiary_id' => Beneficiary::where('barangay_id', ($this->user)('Brgy_Samoki_01')->barangay_id)->value('id'),
-        'source' => 'da', 'intervention_id' => program('da', 'Certified Rice Seeds')->id,
-    ])->assertSessionHasErrors('source');
+        'intervention_id' => program('da', 'Certified Rice Seeds')->id,
+    ])->assertSessionHasNoErrors();
+    $request = AssistanceRequest::latest('id')->firstOrFail();
+    expect($request->status)->toBe('pending');
+
+    // A program LGU also has must be asked of LGU first: the DA copy cannot be picked directly.
+    ($this->as)('Brgy_Samoki_01')->post('/assistance-requests', [
+        'beneficiary_id' => $request->beneficiary_id, 'intervention_id' => program('da', 'Complete Fertilizer')->id,
+    ])->assertSessionHasErrors(['intervention_id' => 'Choose what the farmer is asking for.']);
+
+    ($this->as)('Agritech_02')->get('/requests')->assertSee('Certified Rice Seeds')->assertDontSee('DA - Certified Rice Seeds');
     expect(class_exists(WorkflowNotification::class))->toBeTrue();
 });

@@ -5,6 +5,7 @@ use App\Http\Controllers\DamageExportController;
 use App\Models\AuditLog;
 use App\Models\DamageReport;
 use App\Models\Disaster;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DamageReportFilters;
 use Database\Seeders\DatabaseSeeder;
@@ -103,6 +104,16 @@ it('limits excel to exporters and the pdf to damage viewers', function (string $
     ['Agritech_02', 403],
     ['Encoder_03', 403],
 ]);
+
+it('keeps DA from exporting or printing the crisis reports, which only OMAG does', function () {
+    Excel::fake();
+    $da = userWithRole(Role::DA);
+
+    $this->actingAs($da)->get(route('damage.index'))->assertOk()
+        ->assertDontSee('Export to Excel')->assertDontSee('Generate PDF Report');
+    $this->get(route('damage.export'))->assertForbidden();
+    $this->get(route('damage.pdf'))->assertForbidden();
+});
 
 it('audits both downloads', function () {
     Excel::fake();

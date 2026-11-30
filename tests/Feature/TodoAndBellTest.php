@@ -49,7 +49,8 @@ it('rings the bell for the next office and opens the request from it', function 
 
 it('explains the process step by step, naming the office and the demo account of each step', function () {
     ($this->as)('DA_01')->get('/how-it-works')->assertOk()
-        ->assertSeeInOrder(['Request for an LGU program', 'OMAG checks', 'LGU confirms', 'Request for a DA program', 'APCO screens', 'DA decides',
+        ->assertSeeInOrder(['LGU first', 'OMAG checks', 'LGU confirms', 'When LGU does not have it', 'OMAG asks DA', 'DA decides',
             'Acknowledgment receipt (AR)', 'OMAG signs', 'APCO signs', 'DA or LGU receives'])
+        ->assertSee('No file goes back and forth between offices')->assertDontSee('APCO screens')
         ->assertSee('APCO_01');
 });

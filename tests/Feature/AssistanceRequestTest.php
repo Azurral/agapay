@@ -40,7 +40,6 @@ function requestInput(array $overrides = []): array
 {
     $input = [
         'beneficiary_id' => farmer('Ana', 'Dela Cruz')->id,
-        'source' => 'lgu',
         'intervention_id' => program('lgu', 'Emergency Seedlings')->id,
         'quantity' => '5',
         'disaster_id' => Disaster::where('name', 'Typhoon Cristina')->value('id'),
@@ -58,7 +57,8 @@ function requestInput(array $overrides = []): array
 it('lets encoders and agri techs file a request that OMAG checks first', function (string $username) {
     $user = User::where('username', $username)->sole();
     $this->actingAs($user)->get('/assistance-requests/create')->assertOk()
-        ->assertSeeInOrder(['New Assistance Request', 'Beneficiary:', 'Program:', 'Intervention Type:', 'Quantity', 'Crisis:', 'Crop:', 'Reason', 'File Request']);
+        ->assertSeeInOrder(['New Assistance Request', 'Beneficiary:', 'Intervention:', 'Quantity', 'Crisis:', 'Crop:', 'Reason', 'File Request'])
+        ->assertDontSee('DA / LGU');
 
     $this->post('/assistance-requests', requestInput())
         ->assertRedirect('/assistance-requests/create')
@@ -111,11 +111,10 @@ it('approves a request into a program record for the current cycle once it passe
 it('keeps a request with DA when the program rules refuse it', function () {
     $pedro = farmer('Pedro', 'Reyes');   // no RSBSA number
     $this->actingAs($this->encoder)->post('/assistance-requests', requestInput([
-        'beneficiary_id' => $pedro->id, 'source' => 'da', 'intervention_id' => program('da', 'Certified Rice Seeds')->id,
+        'beneficiary_id' => $pedro->id, 'intervention_id' => program('da', 'Certified Rice Seeds')->id,
     ]));
     $request = AssistanceRequest::latest('id')->firstOrFail();
     $this->actingAs($this->agritech)->post(route('assistance-requests.forward', $request));
-    $this->actingAs(User::where('username', 'APCO_01')->sole())->post(route('assistance-requests.screen', $request), ['pass' => 1]);
 
     $this->actingAs(User::where('username', 'DA_01')->sole())->post(route('assistance-requests.decide', $request), ['approve' => 1])
         ->assertSessionHasErrorsIn('workflow', ['request' => "Pedro Reyes has no RSBSA No. DA programs need one; LGU programs don't."]);
@@ -185,7 +184,9 @@ it('shows the requests tab with summaries, each request opening its own page', f
 it('downloads the requests as Excel', function () {
     Excel::fake();
 
-    $this->actingAs($this->agritech)->get(route('assistance-requests.export', ['status' => 'pending']))->assertOk();
+    // Only OMAG's exporter downloads files (group, Nov 30).
+    $this->actingAs($this->agritech)->get(route('assistance-requests.export', ['status' => 'pending']))->assertForbidden();
+    $this->actingAs(User::where('username', 'Admin_01')->sole())->get(route('assistance-requests.export', ['status' => 'pending']))->assertOk();
 
     Excel::assertDownloaded('agapay-requests-'.today()->format('Y-m-d').'.xlsx', fn ($export) => $export->headings() === [
         'Filed', 'Farmer', 'RSBSA No.', 'Barangay', 'Sitio/Purok', 'Program', 'Source', 'Quantity', 'Crisis', 'Crop', 'Reason',

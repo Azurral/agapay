@@ -11,11 +11,11 @@
 
     <section class="rounded-[20px] border-[1.5px] border-black/10 bg-white pt-[19.5px] pr-[26.5px] pb-[22px] pl-[21.5px]">
         <h2 class="text-[16px] font-bold leading-[20px]">New Assistance Request</h2>
-        <p class="mt-[2px] text-[13px] text-muted">A farmer asking OMAG for a program, for example after a crisis. The Administrator approves or denies it.</p>
+        <p class="mt-[2px] text-[13px] text-muted">A farmer asking for a program, for example after a crisis. OMAG checks it, LGU gives it if it has it, and DA is asked when LGU does not.</p>
         <div class="divider mt-[10px]"></div>
 
         <form method="POST" action="{{ route('assistance-requests.store') }}" enctype="multipart/form-data" class="mt-[14px] flex flex-col gap-[12px]"
-              x-data="{ crisis: @js((string) old('disaster_id', '')), source: @js(old('source', '')), interventions: @js($interventions->map->only(['id', 'source', 'name'])), intervention: @js((string) old('intervention_id', '')) }">
+              x-data="{ crisis: @js((string) old('disaster_id', '')), intervention: @js((string) old('intervention_id', '')) }">
             @csrf
 
             <div class="relative" x-data="{
@@ -46,25 +46,15 @@
             </div>
 
             <div class="grid grid-cols-2 gap-x-[23px] gap-y-[12px]">
-                <div>
-                    <label class="{{ $box }} {{ $border('source') }}">
-                        <span class="shrink-0">Program:</span>
-                        <select name="source" x-model="source" @change="intervention = ''" required class="{{ $control }} cursor-pointer" :class="source === '' && 'text-muted'">
-                            <option value="" disabled>DA / LGU</option>
-                            <option value="da">DA - Department of Agriculture</option>
-                            <option value="lgu">LGU - Local Government Unit</option>
-                        </select>
-                    </label>
-                    @error('source')<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $message }}</p>@enderror
-                </div>
+                {{-- Only what the farmer needs (group, Nov 30): LGU is asked first, and DA when LGU does not have it. --}}
                 <div>
                     <label class="{{ $box }} {{ $border('intervention_id') }}">
-                        <span class="shrink-0">Intervention Type:</span>
+                        <span class="shrink-0">Intervention:</span>
                         <select name="intervention_id" x-model="intervention" required class="{{ $control }} cursor-pointer" :class="intervention === '' && 'text-muted'">
-                            <option value="" disabled x-text="source ? 'Select' : 'Choose a program first'">Select</option>
-                            <template x-for="i in interventions.filter(i => i.source === source)" :key="i.id">
-                                <option :value="String(i.id)" x-text="i.name" :selected="String(i.id) === intervention"></option>
-                            </template>
+                            <option value="" disabled>Select what the farmer needs</option>
+                            @foreach ($interventions as $program)
+                                <option value="{{ $program->id }}" @selected((string) old('intervention_id') === (string) $program->id)>{{ $program->name }}</option>
+                            @endforeach
                         </select>
                     </label>
                     @error('intervention_id')<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $message }}</p>@enderror
@@ -125,7 +115,7 @@
         @forelse ($recent as $filed)
             <div class="grid h-[45px] grid-cols-[1fr_1fr_160px_160px] items-center pl-[4px] text-[14px] font-bold">
                 <span class="truncate pr-[12px]">{{ $filed->beneficiary->fullName() }}</span>
-                <span class="truncate pr-[12px]">{{ $filed->intervention->sourcedName() }}</span>
+                <span class="truncate pr-[12px]">{{ $filed->intervention->name }}</span>
                 <span>{{ $filed->created_at->format('M j, Y') }}</span>
                 <x-ui.status-chip :tone="$filed->statusTone()" :pulse="$filed->isPending()">{{ $filed->statusLabel() }}</x-ui.status-chip>
             </div>

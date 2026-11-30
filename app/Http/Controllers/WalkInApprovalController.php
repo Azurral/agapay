@@ -82,6 +82,12 @@ class WalkInApprovalController extends Controller
         return $this->idPhoto($beneficiary->rsbsa_form_scan, 'rsbsa-enrollment-form-'.$beneficiary->id);
     }
 
+    /** The proof of land ownership (title, tax declaration, CLOA...), private like the IDs. */
+    public function ownershipProof(Beneficiary $beneficiary): StreamedResponse
+    {
+        return $this->idPhoto($beneficiary->ownership_proof, 'land-ownership-proof-'.$beneficiary->id);
+    }
+
     private function idPhoto(?string $path, string $name): StreamedResponse
     {
         $disk = Storage::disk(DamagePhoto::disk());

@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Models\Beneficiary;
 use App\Models\Disaster;
 use App\Models\Intervention;
-use App\Models\Role;
 use App\Support\FarmPhotoCheck;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -23,13 +22,10 @@ class AssistanceRequestRequest extends FormRequest
 
     public function rules(): array
     {
-        $source = is_string($this->input('source')) ? $this->input('source') : '';
-
         return [
             'beneficiary_id' => ['required', 'integer', Rule::exists('beneficiaries', 'id')->whereNull('deleted_at')],
-            // A barangay files LGU requests only (Canva "Users"); DA programs come through OMAG.
-            'source' => ['required', 'string', Rule::in($this->user()?->office() === Role::OFFICE_BARANGAY ? [Intervention::SOURCE_LGU] : Intervention::SOURCES)],
-            'intervention_id' => ['required', 'integer', Rule::exists('interventions', 'id')->where('source', $source)],
+            // The farmer names the program only (group, Nov 30): LGU is asked first, then DA (RequestWorkflow).
+            'intervention_id' => ['required', 'integer', Rule::in(Intervention::requestable()->pluck('id')->all())],
             'quantity' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'disaster_id' => ['nullable', 'integer', Rule::exists('disasters', 'id')],
             'crop_id' => ['nullable', 'integer', Rule::exists('crops', 'id')],
@@ -43,7 +39,6 @@ class AssistanceRequestRequest extends FormRequest
     {
         return [
             'beneficiary_id.*' => 'Choose a beneficiary from the search results.',
-            'source.*' => 'Choose DA or LGU.',
             'intervention_id.*' => 'Choose what the farmer is asking for.',
             'quantity.*' => 'Enter the quantity as a number, e.g. 2.',
             'disaster_id.*' => 'Choose a crisis from the list.',

@@ -37,6 +37,8 @@ class StoreBeneficiaryRequest extends FormRequest
             'valid_id_photo' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:8192'],
             // A farmer with an RSBSA No. also shows the RSBSA / agricultural ID with their signature.
             'rsbsa_id_photo' => ['required_with:rsbsa_number', 'nullable', 'file', 'mimes:jpg,jpeg,png', 'max:8192'],
+            // The proof of land ownership itself (a photo or scan), once its kind is chosen.
+            'ownership_proof' => ['required_with:ownership_document', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
             // The paper RSBSA Enrollment Form the farmer filled and signed: proof beside what the encoder typed.
             'rsbsa_form_scan' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
         ];
@@ -59,6 +61,9 @@ class StoreBeneficiaryRequest extends FormRequest
             'rsbsa_id_photo.required_with' => "Attach a photo of the RSBSA / agricultural ID with the farmer's signature (JPG or PNG).",
             'rsbsa_id_photo.mimes' => "Attach a photo of the RSBSA / agricultural ID with the farmer's signature (JPG or PNG).",
             'rsbsa_id_photo.max' => 'The RSBSA ID photo must be 8 MB or smaller.',
+            'ownership_proof.required_with' => 'Upload a photo or scan of the proof of land ownership you chose (JPG, PNG or PDF).',
+            'ownership_proof.mimes' => 'Upload the proof of land ownership as a JPG, PNG or PDF.',
+            'ownership_proof.max' => 'The proof of land ownership must be 10 MB or smaller.',
             'rsbsa_form_scan.required' => "Attach a photo or scan of the farmer's signed RSBSA Enrollment Form (JPG, PNG or PDF).",
             'rsbsa_form_scan.mimes' => "Attach a photo or scan of the farmer's signed RSBSA Enrollment Form (JPG, PNG or PDF).",
             'rsbsa_form_scan.max' => 'The scanned form must be 10 MB or smaller.',

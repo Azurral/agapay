@@ -6,7 +6,9 @@ use App\Models\Beneficiary;
 use App\Models\Permission;
 use App\Models\Role;
 use Database\Seeders\BarangaySeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     seedRoles();
@@ -118,6 +120,33 @@ it('has no RSBSA workflow routes left', function () {
         ->and(Permission::where('slug', 'rsbsa.process')->exists())->toBeFalse();
 });
 
+it('needs the proof of land ownership itself once its kind is picked, and keeps it private', function () {
+    Storage::fake('local');
+    $this->actingAs(userWithRole(Role::ENCODER))->get('/beneficiaries/create')->assertOk()->assertSee('Upload the Proof of Land Ownership (photo or scan)');
+
+    $this->post('/beneficiaries', validRegistration(['ownership_document' => 'title']))
+        ->assertSessionHasErrors(['ownership_proof' => 'Upload a photo or scan of the proof of land ownership you chose (JPG, PNG or PDF).']);
+    $this->post('/beneficiaries', validRegistration(['ownership_document' => 'title', 'ownership_proof' => UploadedFile::fake()->create('title.docx', 20)]))
+        ->assertSessionHasErrors(['ownership_proof' => 'Upload the proof of land ownership as a JPG, PNG or PDF.']);
+    expect(Beneficiary::count())->toBe(0);
+
+    // No proof picked: nothing to upload.
+    $this->post('/beneficiaries', validRegistration(['first_name' => 'Pedro']))->assertSessionHasNoErrors();
+    expect(Beneficiary::latest('id')->first()->ownership_proof)->toBeNull();
+
+    $this->post('/beneficiaries', validRegistration(['ownership_document' => 'title', 'ownership_proof' => UploadedFile::fake()->create('title.pdf', 200, 'application/pdf')]))
+        ->assertSessionHasNoErrors();
+    $juan = Beneficiary::latest('id')->first();
+    expect($juan->ownership_proof)->toStartWith('land-proofs/');
+    Storage::disk('local')->assertExists($juan->ownership_proof);
+
+    $this->actingAs(userWithRole(Role::ADMIN))->get('/beneficiaries/approvals')->assertSee(route('beneficiaries.ownership-proof', $juan), false);
+    $this->get(route('beneficiaries.show', $juan))->assertSee('View the proof of land ownership');
+    $this->get(route('beneficiaries.ownership-proof', $juan))->assertOk();
+    auth()->logout();
+    $this->get(route('beneficiaries.ownership-proof', $juan))->assertRedirect('/login');
+});
+
 it('follows the RSBSA Enrollment Form: its parts in order, and keeps the form\'s extra answers', function () {
     $this->actingAs(userWithRole(Role::ENCODER))->get('/beneficiaries/create')->assertOk()
         ->assertSeeInOrder(['Part 1: Personal Information', 'Surname', 'First Name', 'Middle Name', 'Extension Name', 'Sex', 'Date of Birth', 'Place of Birth',
@@ -129,7 +158,7 @@ it('follows the RSBSA Enrollment Form: its parts in order, and keeps the form\'s
         'name_extension' => 'Jr.', 'sex' => 'M', 'place_of_birth' => 'Bontoc', 'civil_status' => 'married', 'spouse_name' => 'Maria Dela Cruz',
         'religion' => 'christianity', 'education' => 'college', 'is_pwd' => '0', 'is_4ps' => '1', 'is_ip' => '1', 'ip_group' => 'Bontoc',
         'livelihood' => 'farmer', 'farm_type' => 'rainfed_upland', 'is_organic' => '0', 'is_arb' => '1', 'tenure' => 'registered_owner',
-        'ownership_document' => 'tax_declaration',
+        'ownership_document' => 'tax_declaration', 'ownership_proof' => idPhoto('tax-declaration.jpg'),
     ]))->assertSessionHasNoErrors();
 
     $juan = Beneficiary::latest('id')->firstOrFail();

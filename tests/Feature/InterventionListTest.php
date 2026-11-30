@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\AssistanceRequest;
 use App\Models\Barangay;
 use App\Models\Beneficiary;
+use App\Models\Intervention;
 use App\Models\InterventionRecord;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -19,12 +21,17 @@ function seededRecord(string $first, string $last): InterventionRecord
     return InterventionRecord::whereHas('beneficiary', fn ($q) => $q->where(['first_name' => $first, 'last_name' => $last]))->sole();
 }
 
-it('shows the two intervention types', function () {
+it('shows the programs each department offers, not links the menu already has', function () {
+    Intervention::where('name', 'Molasses')->update(['is_active' => false]);
+
     $this->actingAs($this->admin)->get('/interventions')->assertOk()
         ->assertSee('<p>INTERVENTIONS</p>', false)
-        ->assertSeeInOrder(['Select Intervention Type', 'Department of Agriculture [DA]', 'National', 'View DA Beneficiary List',
-            'Local Government Unit [LGU]', 'Municipal', 'View LGU Beneficiary List'])
-        ->assertSee(route('interventions.da'), false)->assertSee(route('interventions.lgu'), false);
+        ->assertSeeInOrder(['Programs Offered per Department',
+            'Department of Agriculture [DA]', 'National', 'Certified Rice Seeds', 'Complete Fertilizer', 'PAFF',
+            'Local Government Unit [LGU]', 'Municipal', 'Complete Fertilizer', 'Emergency Seedlings', 'Municipal Cash Subsidy'])
+        ->assertSee('Cash')->assertSee('per sack')
+        ->assertDontSee('Molasses')   // no longer offered
+        ->assertDontSee('View DA Beneficiary List')->assertDontSee('View LGU Beneficiary List');
 });
 
 it('lists DA records with Figma columns for the administrator', function () {
@@ -75,8 +82,20 @@ it('gives agri techs validation and status dropdowns without archive controls', 
         ->assertDontSee('Archived/Restore');
 });
 
-it('lists every farmer on the LGU page with address, farm area and crisis reports', function () {
+it('lists the farmers whose LGU request was approved, with address, farm area and crisis reports', function () {
     $juan = Beneficiary::where('rsbsa_number', 'RSBSA-0231')->sole();
+    $approved = fn (Beneficiary $farmer, string $source = 'lgu', string $status = AssistanceRequest::APPROVED) => AssistanceRequest::factory()->create([
+        'beneficiary_id' => $farmer->id, 'status' => $status,
+        'intervention_id' => program($source, $source === 'lgu' ? 'Emergency Seedlings' : 'Certified Rice Seeds')->id,
+    ]);
+    AssistanceRequest::query()->delete();
+    foreach (['Juan', 'Ana', 'Maria', 'Lorna'] as $first) {
+        Beneficiary::where('first_name', $first)->get()->each(fn ($farmer) => $approved($farmer));
+    }
+    $pedro = Beneficiary::where(['first_name' => 'Pedro', 'last_name' => 'Reyes'])->sole();
+    $approved($pedro, 'lgu', AssistanceRequest::PENDING);   // still on its way: not a beneficiary yet
+    $rosa = Beneficiary::where('first_name', 'Rosa')->first();
+    $rosa && $approved($rosa, 'da');                        // a DA program: on the DA list, not here
     Beneficiary::where('first_name', 'Lorna')->sole()->delete();
 
     $this->actingAs($this->admin)->get('/interventions/lgu')->assertOk()
@@ -85,7 +104,11 @@ it('lists every farmer on the LGU page with address, farm area and crisis report
         ->assertSeeInOrder(['Name', 'RSBSA', 'Address', 'Farm Area', 'Barangay', 'Crisis Reports'])
         ->assertSeeInOrder(['Juan Dela Cruz', 'RSBSA-0231', 'Purok 3', $juan->farmAreaDisplay(), 'Poblacion', (string) $juan->damageReports()->count()])
         ->assertSeeInOrder(['Ana Gomez', 'N/A', 'Purok 2'])
-        ->assertDontSee('Lorna Reyes');   // archived
+        ->assertDontSee('Lorna Reyes')   // archived
+        ->assertDontSee('Pedro Reyes')->assertSee('Farmers whose request for an LGU program was approved.');
+    if ($rosa) {
+        $this->get('/interventions/lgu')->assertDontSee($rosa->fullName());
+    }
 
     $this->get('/interventions/lgu?name=juan+dela')->assertSee('Juan Dela Cruz')->assertDontSee('Ana Gomez');
     $this->get('/interventions/lgu?barangay='.brgy('Samoki'))->assertSee('Maria Santos')->assertDontSee('Juan Dela Cruz');

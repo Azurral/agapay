@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AssistanceRequest;
 use App\Models\Beneficiary;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -7,6 +8,10 @@ use Database\Seeders\DatabaseSeeder;
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
     $this->admin = User::where('username', 'Admin_01')->sole();
+    // The LGU list holds the farmers whose LGU request was approved: here, every farmer.
+    foreach (Beneficiary::pluck('id') as $id) {
+        AssistanceRequest::factory()->create(['beneficiary_id' => $id, 'intervention_id' => program('lgu', 'Emergency Seedlings')->id, 'status' => AssistanceRequest::APPROVED]);
+    }
 });
 
 it('lists only the farmers who still need an RSBSA No., and counts them', function () {

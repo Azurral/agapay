@@ -17,7 +17,7 @@
     @endif
 
     {{-- Where the request is between offices (panel, Dec 4). --}}
-    <x-ui.card title="{{ $item->beneficiary->fullName() }} · {{ $item->intervention->sourcedName() }}">
+    <x-ui.card title="{{ $item->beneficiary->fullName() }} · {{ $item->intervention->name }}">
         <x-slot:actions>
             <a href="{{ route('assistance-requests.index') }}" class="text-[13px] font-bold text-brand hover:underline">&lsaquo; All requests</a>
         </x-slot:actions>
@@ -36,7 +36,7 @@
             <dl class="mt-[12px] grid grid-cols-[160px_1fr] gap-y-[6px] text-[14px]">
                 <dt class="text-muted">Farmer</dt><dd class="font-bold"><a href="{{ route('beneficiaries.show', $item->beneficiary) }}" class="hover:text-brand hover:underline">{{ $item->beneficiary->fullName() }}</a> &middot; {{ $item->beneficiary->rsbsaDisplay() }}</dd>
                 <dt class="text-muted">Barangay</dt><dd class="font-bold">{{ $item->beneficiary->barangay?->name }}</dd>
-                <dt class="text-muted">Program</dt><dd class="font-bold">{{ $item->intervention->sourcedName() }}</dd>
+                <dt class="text-muted">Program</dt><dd class="font-bold">{{ $item->intervention->name }}</dd>
                 <dt class="text-muted">Quantity</dt><dd class="font-bold">{{ $item->quantity === null ? '—' : rtrim(rtrim((string) $item->quantity, '0'), '.') }}</dd>
                 <dt class="text-muted">Crisis</dt><dd class="font-bold">{{ $item->disaster?->auditRecordLabel() ?? '—' }}</dd>
                 <dt class="text-muted">Crop</dt><dd class="font-bold">{{ $item->crop?->name ?? "Farmer's usual crop" }}</dd>
@@ -64,12 +64,12 @@
             <div class="mt-[12px] flex flex-col gap-[10px] text-[13px]">
                 @if (! $myTurn)
                     <p class="text-arrow">{{ $waitingFor ? "This request is waiting for {$waitingFor}." : 'Nothing more to do on this request.' }}</p>
-                @elseif (in_array($status, [AssistanceRequest::PENDING, AssistanceRequest::RETURNED], true))
-                    <p>Check the request{{ $status === AssistanceRequest::RETURNED ? ' (APCO returned it: see the note and messages)' : '' }}, then send it on.</p>
+                @elseif ($status === AssistanceRequest::PENDING)
+                    <p>Check the request, then send it on.{{ $item->intervention->source === 'lgu' ? ' LGU is asked first; if it does not have it, the request comes back to you to ask DA.' : ' Only DA has this program, so it goes straight to DA.' }}</p>
                     <form method="POST" action="{{ route('assistance-requests.forward', $item) }}" class="flex gap-[8px]">
                         @csrf
                         <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
-                        <button type="submit" class="{{ $primary }}">Send to {{ $item->intervention->source === 'lgu' ? 'LGU' : 'APCO' }}</button>
+                        <button type="submit" class="{{ $primary }}">Send to {{ $item->intervention->source === 'lgu' ? 'LGU' : 'DA' }}</button>
                     </form>
                     <form method="POST" action="{{ route('assistance-requests.decline', $item) }}" class="flex gap-[8px]">
                         @csrf
@@ -77,18 +77,19 @@
                         <button type="submit" class="{{ $secondary }}">Decline</button>
                     </form>
                 @elseif ($status === AssistanceRequest::NOT_AVAILABLE)
-                    <p>LGU does not have it. Choose the DA program to ask for; APCO screens it, then DA decides.</p>
+                    @php($sameAtDa = $daPrograms->first(fn ($p) => mb_strtolower($p->name) === mb_strtolower($item->intervention->name)))
+                    <p>LGU does not have it. Ask DA for it; DA approves or denies.</p>
                     <form method="POST" action="{{ route('assistance-requests.forward', $item) }}" class="flex flex-col gap-[8px]">
                         @csrf
-                        <select name="intervention_id" required class="{{ $input }} cursor-pointer">
-                            <option value="">DA program to ask for</option>
+                        <select name="intervention_id" required class="{{ $input }} cursor-pointer" aria-label="DA program to ask for">
+                            <option value="" @selected(! $sameAtDa)>DA program to ask for</option>
                             @foreach ($daPrograms as $program)
-                                <option value="{{ $program->id }}">{{ $program->name }}</option>
+                                <option value="{{ $program->id }}" @selected($sameAtDa?->id === $program->id)>{{ $program->name }}</option>
                             @endforeach
                         </select>
                         <div class="flex gap-[8px]">
                             <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
-                            <button type="submit" class="{{ $primary }}">Send to APCO</button>
+                            <button type="submit" class="{{ $primary }}">Send to DA</button>
                         </div>
                     </form>
                     <form method="POST" action="{{ route('assistance-requests.decline', $item) }}" class="flex gap-[8px]">
@@ -109,21 +110,6 @@
                         <input type="hidden" name="available" value="0">
                         <input name="note" maxlength="500" required placeholder="Why not (e.g. no stock)" class="{{ $input }}">
                         <button type="submit" class="{{ $secondary }}">Not available</button>
-                    </form>
-                @elseif ($status === AssistanceRequest::WITH_APCO)
-                    <p>Screen the request for DA: correct the quantity if needed, then send it on, or return it to OMAG with what to fix.</p>
-                    <form method="POST" action="{{ route('assistance-requests.screen', $item) }}" class="flex gap-[8px]">
-                        @csrf
-                        <input type="hidden" name="pass" value="1">
-                        <input name="quantity" type="number" step="0.01" min="0" value="{{ $item->quantity === null ? '' : rtrim(rtrim((string) $item->quantity, '0'), '.') }}" placeholder="Quantity" aria-label="Quantity" class="{{ $input }} max-w-[110px]">
-                        <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
-                        <button type="submit" class="{{ $primary }}">Send to DA</button>
-                    </form>
-                    <form method="POST" action="{{ route('assistance-requests.screen', $item) }}" class="flex gap-[8px]">
-                        @csrf
-                        <input type="hidden" name="pass" value="0">
-                        <input name="note" maxlength="500" required placeholder="What OMAG must fix" class="{{ $input }}">
-                        <button type="submit" class="{{ $secondary }}">Return to OMAG</button>
                     </form>
                 @elseif ($status === AssistanceRequest::WITH_DA)
                     <p>Decide the request. Approving puts the farmer on the program in the current cycle.</p>

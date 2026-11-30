@@ -39,10 +39,10 @@ final class DashboardSummary
             self::row('registered', 'Farmers registered', self::count($in(Beneficiary::query()->toBase()->whereNull('deleted_at'), 'created_at')->pluck('created_at')), ['beneficiaries.index', [], 'beneficiaries.manage']),
             self::row('served', 'Farmers served (received a program)', self::distinct($released, 'date_distributed', 'beneficiary_id'), null),
             self::row('released_da', 'DA program releases', self::count($released->where('source', Intervention::SOURCE_DA)->pluck('date_distributed')), ['interventions.da', [], 'interventions.view']),
-            self::row('released_lgu', 'LGU program releases', self::count($released->where('source', Intervention::SOURCE_LGU)->pluck('date_distributed')), ['interventions.lgu', [], 'interventions.view']),
+            self::row('released_lgu', 'LGU program releases', self::count($released->where('source', Intervention::SOURCE_LGU)->pluck('date_distributed')), ['interventions.lgu', [], 'interventions.view_lgu']),
             self::row('cash', 'Cash given out', self::sum($released->where('kind', Intervention::KIND_CASH), 'date_distributed', 'quantity'), null, true),
-            self::row('requests', 'Assistance requests filed', self::count($requests->pluck('created_at')), ['interventions.lgu', ['tab' => 'requests'], 'interventions.view']),
-            self::row('approved', 'Requests approved', self::count($decided->where('status', AssistanceRequest::APPROVED)->pluck('decided_at')), ['interventions.lgu', ['tab' => 'requests'], 'interventions.view']),
+            self::row('requests', 'Assistance requests filed', self::count($requests->pluck('created_at')), ['assistance-requests.index', [], 'requests.view']),
+            self::row('approved', 'Requests approved', self::count($decided->where('status', AssistanceRequest::APPROVED)->pluck('decided_at')), ['assistance-requests.index', ['status' => 'approved'], 'requests.view']),
             self::row('crisis_reports', 'Crisis reports filed', self::count($reports->pluck('created_at')), ['damage.index', [], 'damage.view']),
             self::row('damage_cost', 'Estimated crisis damage', self::sum($reports, 'created_at', 'cost'), ['damage.index', [], 'damage.view'], true),
         ];

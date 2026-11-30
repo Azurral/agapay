@@ -11,16 +11,12 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A request for a farmer's RSBSA number (Canva "Users": OMAG requests RSBSA No. from DA):
- *   OMAG asks → APCO screens (or returns it to OMAG) → DA assigns the number (or denies it)
+ *   OMAG asks → DA assigns the number (or denies it). APCO no longer screens it (group, Nov 30).
  */
 #[Fillable(['beneficiary_id', 'status', 'assigned_number', 'note', 'created_by'])]
 class RsbsaRequest extends Model
 {
     use BarangayScoped;
-
-    public const WITH_APCO = 'with_apco';
-
-    public const RETURNED = 'returned';
 
     public const WITH_DA = 'with_da';
 
@@ -29,16 +25,13 @@ class RsbsaRequest extends Model
     public const DENIED = 'denied';
 
     public const STATUSES = [
-        self::WITH_APCO => 'With APCO', self::RETURNED => 'Returned to OMAG', self::WITH_DA => 'With DA',
-        self::ASSIGNED => 'RSBSA No. assigned', self::DENIED => 'Denied',
+        self::WITH_DA => 'With DA', self::ASSIGNED => 'RSBSA No. assigned', self::DENIED => 'Denied',
     ];
 
-    public const OPEN = [self::WITH_APCO, self::RETURNED, self::WITH_DA];
+    public const OPEN = [self::WITH_DA];
 
     /** status => [office whose turn it is, permission it needs] */
     public const TURNS = [
-        self::RETURNED => [Role::OFFICE_OMAG, 'rsbsa.register'],
-        self::WITH_APCO => [Role::OFFICE_APCO, 'requests.screen'],
         self::WITH_DA => [Role::OFFICE_DA, 'requests.decide'],
     ];
 
@@ -106,18 +99,13 @@ class RsbsaRequest extends Model
     /** @return list<array{office: string, label: string, state: string}> */
     public function stepper(): array
     {
-        $steps = [['omag', Role::OFFICE_OMAG, 'OMAG asks'], ['apco', Role::OFFICE_APCO, 'APCO screens'], ['da', Role::OFFICE_DA, 'DA assigns'],
+        $steps = [['omag', Role::OFFICE_OMAG, 'OMAG asks'], ['da', Role::OFFICE_DA, 'DA assigns'],
             ['done', '', $this->status === self::DENIED ? 'Denied' : 'RSBSA No. recorded']];
-        $current = match ($this->status) {
-            self::RETURNED => 0,
-            self::WITH_APCO => 1,
-            self::WITH_DA => 2,
-            default => 4,
-        };
+        $current = $this->status === self::WITH_DA ? 1 : 3;
 
         return array_map(fn (array $step, int $i) => [
             'office' => $step[1], 'label' => $step[2],
-            'state' => $this->status === self::DENIED && $i === 3 ? 'stopped' : ($i < $current ? 'done' : ($i === $current ? 'current' : 'todo')),
+            'state' => $this->status === self::DENIED && $i === 2 ? 'stopped' : ($i < $current ? 'done' : ($i === $current ? 'current' : 'todo')),
         ], $steps, array_keys($steps));
     }
 }

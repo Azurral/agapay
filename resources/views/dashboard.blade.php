@@ -26,7 +26,7 @@
                 <p class="text-[14px] font-bold">Nothing is waiting for you. New requests and receipts for your office will show here.</p>
             @endforelse
             @if ($todo['total'] > count($todo['items']))
-                <p class="text-[13px] text-arrow">{{ $todo['total'] - count($todo['items']) }} more: see <a href="{{ route('assistance-requests.index') }}" class="font-bold text-brand hover:underline">Requests</a> and <a href="{{ route('receipts.index') }}" class="font-bold text-brand hover:underline">Acknowledgment Receipts</a>.</p>
+                <p class="text-[13px] text-arrow">{{ $todo['total'] - count($todo['items']) }} more: see @can('requests.view')<a href="{{ route('assistance-requests.index') }}" class="font-bold text-brand hover:underline">Requests</a> and @endcan<a href="{{ route('receipts.index') }}" class="font-bold text-brand hover:underline">Acknowledgment Receipts</a>.</p>
             @endif
         </div>
     </x-ui.card>

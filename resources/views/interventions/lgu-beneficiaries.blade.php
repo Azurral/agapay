@@ -2,11 +2,12 @@
 <x-layouts.app title="LGU INTERVENTION">
     <x-intervention.flash />
 
-    {{-- Every farmer in Bontoc, with or without an RSBSA number: LGU programs serve them all. --}}
+    {{-- LGU's beneficiaries are the farmers who requested an LGU program and got it (with or without an RSBSA No.). --}}
     <x-ui.card title="LGU Beneficiaries">
         <x-slot:actions>
             <div class="-mt-[11.5px] -mr-[18.5px]"><x-intervention.lgu-tabs active="beneficiaries" /></div>
         </x-slot:actions>
+        <p class="mt-[8px] text-[13px] text-arrow">Farmers whose request for an LGU program was approved. Requests still on their way are under Requests.</p>
 
         <form method="GET" class="mt-[20.5px] flex h-[39px] items-center gap-[25px] pl-[1.5px]">
             <x-ui.pill-input name="name" placeholder="Search Name..." :value="request()->queryText('name')" :width="260" />
@@ -37,7 +38,7 @@
                     <span class="text-center">{{ $beneficiary->damage_reports_count }}</span>
                 </div>
             @empty
-                <p class="py-[14px] pl-[16.5px] text-[13px] font-bold">No farmers match these filters.</p>
+                <p class="py-[14px] pl-[16.5px] text-[13px] font-bold">No farmers here yet: a farmer is listed once LGU approves their request.</p>
             @endforelse
         </div>
 
