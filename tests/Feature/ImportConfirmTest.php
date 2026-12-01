@@ -12,14 +12,14 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function () {
     Storage::fake('local');
     $this->seed(DatabaseSeeder::class);
-    $this->encoder = User::where('username', 'Encoder_03')->sole();
+    $this->encoder = User::where('username', 'Admin_01')->sole();
     $this->admin = User::where('username', 'Admin_01')->sole();
 });
 
 /** Uploads the rows as the encoder and returns the staged batch. */
 function uploadRows(array $rows): ImportBatch
 {
-    test()->actingAs(User::where('username', 'Encoder_03')->sole())->post('/import', ['file' => spreadsheet($rows)]);
+    test()->actingAs(User::where('username', 'Admin_01')->sole())->post('/import', ['file' => spreadsheet($rows)]);
 
     return ImportBatch::latest('id')->firstOrFail();
 }
@@ -139,7 +139,7 @@ it('writes the import to the audit trail', function () {
 it('keeps confirming to the uploader', function () {
     $batch = uploadRows([['Name', 'Birthdate', 'Barangay', 'RSBSA No.'], ['Pablo Ramos', '1980-05-10', 'Poblacion', 'RSBSA-0901']]);
 
-    $this->actingAs($this->admin)->post(route('import.confirm', $batch), ['consent' => '1'])->assertNotFound();
+    $this->actingAs(User::where('username', 'DA_01')->sole())->post(route('import.confirm', $batch), ['consent' => '1'])->assertNotFound();
     expect($batch->fresh()->status)->toBe(ImportBatch::STAGED);
 });
 

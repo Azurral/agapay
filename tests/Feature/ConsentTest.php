@@ -63,7 +63,7 @@ describe('Excel import', function () {
     beforeEach(function () {
         Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
-        $this->encoder = User::where('username', 'Encoder_03')->sole();
+        $this->encoder = User::where('username', 'Admin_01')->sole();   // OMAG's Administrator or DA uploads
         $this->actingAs($this->encoder)->post('/import', ['file' => spreadsheet([
             ['Name', 'Birthdate', 'Barangay', 'RSBSA No.', 'Address', 'Contact'],
             ['Pablo Ramos', '1980-05-10', 'Poblacion', 'RSBSA-0901', 'Purok 2', 9171234567],

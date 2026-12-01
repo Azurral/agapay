@@ -63,6 +63,34 @@
         </p>
     @endif
 
+    {{-- DA's masterlist decides the requests waiting at DA (group, Dec 2). --}}
+    @if ($canConfirm && $decides)
+        <x-ui.card title="Requests waiting at DA" class="mt-[7px]" data-masterlist-check>
+            <p class="mt-[6px] text-[14px] font-medium leading-[20px]">
+                Confirming also decides the requests waiting at DA: a farmer on this masterlist is <b>approved</b>, one who is
+                not is <b>denied</b> with the reason. Matched by RSBSA No., or else by full name and birthdate.
+            </p>
+            @if ($decides['listed']->isEmpty() && $decides['missing']->isEmpty())
+                <p class="mt-[6px] text-[14px] text-muted">No request is waiting at DA right now.</p>
+            @else
+                <div class="mt-[8px] grid gap-[12px] md:grid-cols-2">
+                    @foreach (['listed' => 'On the masterlist: approved', 'missing' => 'Not on it: denied'] as $group => $heading)
+                        <div>
+                            <p class="text-[14px] font-bold">{{ $heading }} ({{ $decides[$group]->count() }})</p>
+                            <ul class="mt-[4px] list-disc pl-[20px] text-[14px] leading-[20px]">
+                                @forelse ($decides[$group] as $waiting)
+                                    <li>{{ $waiting->auditRecordLabel() }}</li>
+                                @empty
+                                    <li class="list-none text-muted">None</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </x-ui.card>
+    @endif
+
     {{-- Figma 470:760 --}}
     @if ($canConfirm)
         <form method="POST" action="{{ route('import.confirm', $batch) }}" class="mt-[7px]"

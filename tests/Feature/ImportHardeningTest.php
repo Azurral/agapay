@@ -15,12 +15,12 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 beforeEach(function () {
     Storage::fake('local');
     $this->seed(DatabaseSeeder::class);
-    $this->encoder = User::where('username', 'Encoder_03')->sole();
+    $this->encoder = User::where('username', 'Admin_01')->sole();
 });
 
 function stageHardening(array $rows): ImportBatch
 {
-    return app(ExcelImportService::class)->stage(spreadsheet($rows), User::where('username', 'Encoder_03')->sole());
+    return app(ExcelImportService::class)->stage(spreadsheet($rows), User::where('username', 'Admin_01')->sole());
 }
 
 it('reports a different RSBSA number for an existing profile', function () {

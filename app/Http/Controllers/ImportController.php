@@ -6,6 +6,7 @@ use App\Exceptions\ImportFileException;
 use App\Models\ImportBatch;
 use App\Models\ImportRow;
 use App\Services\ExcelImportService;
+use App\Services\MasterlistCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,7 +21,7 @@ class ImportController extends Controller
     /** A 20,000-row masterlist takes minutes to read and import, well past PHP's default 30 seconds. */
     private const TIME_LIMIT_SECONDS = 600;
 
-    public function __construct(private readonly ExcelImportService $imports) {}
+    public function __construct(private readonly ExcelImportService $imports, private readonly MasterlistCheck $masterlist) {}
 
     public function index(Request $request): View
     {
@@ -41,6 +42,7 @@ class ImportController extends Controller
                 ))
                 ->orderBy('row_number')->limit(self::PREVIEW_ROWS)->get() ?? collect(),
             'problemsFirst' => $problemsFirst,
+            'decides' => $batch?->isStaged() ? $this->masterlist->preview($batch, $request->user()) : null,
             'previewLimit' => self::PREVIEW_ROWS,
             'tooLarge' => $request->boolean('too_large') ? ExcelImportService::tooLargeMessage() : null,
         ]);
@@ -85,11 +87,19 @@ class ImportController extends Controller
             return redirect()->route('import.index', ['batch' => $batch])->withErrors(['confirm' => $e->getMessage()]);
         }
 
-        return redirect()->route('import.index')->with('status', sprintf(
+        $status = sprintf(
             'Imported %d new %s, updated %d, added %d intervention %s.',
             $result['created'], Str::plural('profile', $result['created']), $result['updated'],
             $result['records'], Str::plural('record', $result['records']),
-        ));
+        );
+        if ($decided = $this->masterlist->run($batch, $request->user())) {
+            $status .= sprintf(' Requests at DA: %d on the masterlist: approved; %d not on it: denied.', $decided['approved'], $decided['denied']);
+            if ($decided['left'] !== []) {
+                $status .= ' '.count($decided['left']).' left for DA to decide: '.implode('; ', $decided['left']).'.';
+            }
+        }
+
+        return redirect()->route('import.index')->with('status', $status);
     }
 
     public function discard(Request $request, ImportBatch $batch): RedirectResponse

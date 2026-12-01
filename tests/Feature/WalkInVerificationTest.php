@@ -116,7 +116,7 @@ it('shows the ID photo to signed-in staff only', function () {
 });
 
 it('counts farmers from the Excel masterlist as verified', function () {
-    $this->actingAs($this->encoder);
+    $this->actingAs($this->admin);
     $this->post('/import', ['file' => spreadsheet([['Name', 'Birthdate', 'Barangay'], ['Ramil Kinaw', '1980-05-10', 'Samoki']])]);
     $this->post(route('import.confirm', ImportBatch::latest('id')->firstOrFail()), ['consent' => '1']);
 

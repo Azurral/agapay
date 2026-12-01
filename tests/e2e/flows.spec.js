@@ -109,12 +109,12 @@ test('recording a distribution lowers the stock', async ({ page }) => {
     expect(await balance()).toBe(before - 1);
 });
 
-test('an encoder imports a masterlist', async ({ page }) => {
+test('OMAG imports a masterlist', async ({ page }) => {
     const file = join(scratch, 'masterlist.csv');
     // A farmer no other spec imports, so the run order of the spec files does not matter.
     writeFileSync(file, 'Name,Birthdate,Barangay,RSBSA No.\nRomeo Kinaw,1981-06-11,Samoki,RSBSA-7101\n');
 
-    await login(page, 'Encoder_03');
+    await login(page, 'Admin_01');   // DA uploads its own list too, which also decides DA's waiting requests (MasterlistCheckTest)
     await page.goto('/import');
     await page.setInputFiles('input[name=file]', file);
     await expect(page.getByText('1 row matched automatically')).toBeVisible();

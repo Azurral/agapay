@@ -82,10 +82,10 @@ it('reads separate house number, street and purok columns', function () {
     $batch = app(ExcelImportService::class)->stage(spreadsheet([
         ['Name', 'Birthdate', 'Barangay', 'House No.', 'Street', 'Purok'],
         ['Pablo Ramos', '1980-05-10', 'Poblacion', '12', 'Rizal St.', 'Purok 2'],
-    ]), $this->encoder);
+    ]), $this->admin);
 
     expect($batch->rows()->sole()->data)->toMatchArray(['house_no' => '12', 'street' => 'Rizal St.', 'sitio' => 'Purok 2']);
-    $this->actingAs($this->encoder)->post(route('import.confirm', $batch), ['consent' => '1']);
+    $this->actingAs($this->admin)->post(route('import.confirm', $batch), ['consent' => '1']);
     expect(Beneficiary::where('first_name', 'Pablo')->sole()->address)->toBe('12, Rizal St., Purok 2');
 });
 

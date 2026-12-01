@@ -66,18 +66,18 @@ final class PermissionCatalog
     private const ENCODER_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view', 'beneficiaries.manage', 'rsbsa.register',
         'intervention_records.manage', 'interventions.claim', 'claiming.view',
-        'inventory.view', 'inventory.manage', 'import.run',
+        'inventory.view', 'inventory.manage',
         'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
     ];
 
     /**
-     * The other offices (Canva "Users", Dec 4; group, Nov 30): only OMAG uploads and exports, so no file goes back and
-     * forth between offices. DA decides the requests LGU cannot give and receives the AR; APCO only signs the AR and
+     * The other offices (Canva "Users", Dec 4; group, Nov 30 and Dec 2): only OMAG exports, and only DA uploads its own
+     * masterlist, which decides the requests waiting at DA. DA decides the requests LGU cannot give and receives the AR; APCO only signs the AR and
      * sees the DA list; LGU confirms its programs and receives its ARs; a barangay secretary sees its farmers and the
      * schedule, files requests and signs the AR for their own barangay.
      */
     private const OFFICE_DEFAULTS = [
-        Role::DA => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'claiming.view', 'requests.view', 'requests.decide',
+        Role::DA => ['dashboard.view', 'beneficiaries.view', 'import.run', 'interventions.view', 'claiming.view', 'requests.view', 'requests.decide',
             'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'rsbsa_requests.view'],
         Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'ar.view', 'ar.sign', 'messages.post'],
         Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',

@@ -11,7 +11,7 @@ beforeEach(function () {
     Storage::fake('local');
     $this->seed(DatabaseSeeder::class);
     $this->admin = User::where('username', 'Admin_01')->sole();
-    $this->encoder = User::where('username', 'Encoder_03')->sole();
+    $this->encoder = User::where('username', 'Admin_01')->sole();
     $this->agritech = User::where('username', 'Agritech_02')->sole();
 });
 
@@ -72,7 +72,7 @@ it('opens the latest staged batch of the user by default', function () {
     $this->actingAs($this->encoder)->post('/import', ['file' => masterlist()]);
 
     $this->get('/import')->assertSee('Pablo Ramos')->assertSee('Preview');
-    $this->actingAs($this->admin)->get('/import')->assertDontSee('Pablo Ramos');
+    $this->actingAs(User::where('username', 'DA_01')->sole())->get('/import')->assertDontSee('Pablo Ramos');
 });
 
 it('shows the upload error on the card', function () {
@@ -119,7 +119,7 @@ it('keeps batches private to their uploader', function () {
     $this->actingAs($this->encoder)->post('/import', ['file' => masterlist()]);
     $batch = ImportBatch::sole();
 
-    $this->actingAs($this->admin)->get(route('import.index', ['batch' => $batch]))->assertNotFound();
+    $this->actingAs(User::where('username', 'DA_01')->sole())->get(route('import.index', ['batch' => $batch]))->assertNotFound();
     $this->post(route('import.discard', $batch))->assertNotFound();
     expect($batch->fresh()->status)->toBe(ImportBatch::STAGED);
 });

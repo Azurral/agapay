@@ -18,7 +18,7 @@ it('builds one story-ordered menu, each role seeing the items it may open', func
         'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail', 'How it works']],
     'agritech' => [Role::AGRITECH, ['Home', 'RSBSA No. Requests', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)',
         'Crisis Reports', 'File Crisis Report', 'Download Reports', 'How it works']],
-    'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'Upload Excel', 'RSBSA No. Requests', 'New Request', 'Intervention Records', 'Farmer Needs Survey',
+    'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'RSBSA No. Requests', 'New Request', 'Intervention Records', 'Farmer Needs Survey',
         'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works']],
 ]);
 
@@ -249,7 +249,7 @@ it('highlights the menu item of the page that is open, and only that one', funct
 
     expect($m[1])->toBe([$current]);
 })->with([
-    'encoder on Upload Excel' => [Role::ENCODER, '/import', 'Upload Excel'],
+    'admin on Upload Excel' => [Role::ADMIN, '/import', 'Upload Excel'],
     'encoder on Add Beneficiary' => [Role::ENCODER, '/beneficiaries/create', 'Add Beneficiary'],
     'admin on Export List' => [Role::ADMIN, '/export', 'Export List'],
     'agritech on File Crisis Report' => [Role::AGRITECH, '/damage-reports/create', 'File Crisis Report'],
@@ -262,7 +262,7 @@ it('names each page like the button or menu item that opens it', function (strin
         ->assertSee('<p>'.$title.'</p>', false);
 })->with([
     [Role::ADMIN, '/dashboard', 'HOME'],
-    [Role::ENCODER, '/import', 'UPLOAD EXCEL'],
+    [Role::ADMIN, '/import', 'UPLOAD EXCEL'],
     [Role::ADMIN, '/export', 'EXPORT LIST'],
     [Role::ADMIN, '/interventions', 'INTERVENTIONS'],
     [Role::ADMIN, '/interventions/da', 'DA INTERVENTION'],

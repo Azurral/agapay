@@ -30,7 +30,8 @@ it('gives each role its default permissions', function () {
         ->and($admin->hasPermission('audit.view'))->toBeTrue()
         ->and($agritech->hasPermission('interventions.validate'))->toBeTrue()
         ->and($agritech->hasPermission('users.manage'))->toBeFalse()
-        ->and($encoder->hasPermission('import.run'))->toBeTrue()
+        ->and($encoder->hasPermission('import.run'))->toBeFalse()   // DA uploads its own masterlist (group, Dec 2)
+        ->and(userWithRole(Role::DA)->hasPermission('import.run'))->toBeTrue()
         ->and($encoder->hasPermission('audit.view'))->toBeFalse();
 });
 

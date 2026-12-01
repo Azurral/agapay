@@ -15,6 +15,11 @@
             ['DA decides', 'DA', 'DA approves (the farmer is put on the program) or denies with the reason.', 'DA_01'],
             ['Released', 'OMAG', 'On the claiming day the farmer receives it and signs the acknowledgment receipt.', 'Agritech_02'],
         ]],
+        ["DA's masterlist decides",'When DA uploads its validated masterlist, the requests waiting at DA are decided at once.', [
+            ['DA uploads', 'DA', 'DA uploads its masterlist (Excel) and sees, before confirming, which waiting requests it approves and which it denies.', 'DA_01'],
+            ['On the list: approved', 'DA', 'Matched by RSBSA No., or else by full name and birthdate: the farmer is put on the program in the current cycle.', '—'],
+            ['Not on it: denied', 'DA', 'Denied with the reason "Not on DA\'s masterlist"; OMAG and the barangay are told.', '—'],
+        ]],
         ['RSBSA number request', 'A farmer without an RSBSA number gets one from DA.', [
             ['OMAG asks', 'OMAG', 'From the farmer\'s profile, OMAG presses Request RSBSA No. (the RSBSA Enrollment Form can be printed from the profile).', 'Encoder_03'],
             ['DA assigns', 'DA', 'DA enters the RSBSA number; it is written on the farmer\'s profile at once.', 'DA_01'],
@@ -31,8 +36,8 @@
     <x-ui.card title="How AGAPAY works">
         <p class="mt-[8px] text-[14px] text-arrow">Each office has its own account. A request or a receipt moves from office to office; each account's
             <b>To do</b> list on Home shows what waits for it, the bell tells it when its turn comes, and each request and receipt shows where it is.</p>
-        <p class="mt-[6px] text-[14px] text-arrow">No file goes back and forth between offices: they all work on the same records. Only OMAG uploads
-            (DA's masterlist, when it sends one) and exports (to print or archive), and AGAPAY works without either.</p>
+        <p class="mt-[6px] text-[14px] text-arrow">No file goes back and forth between offices: they all work on the same records. DA uploads its
+            own masterlist, which decides the requests waiting at DA; only OMAG exports (to print or archive).</p>
         <ol class="mt-[12px] grid grid-cols-6 gap-[10px] text-center text-[12px] font-bold">
             @foreach (['1. Farmers are added (form or DA masterlist)', '2. Farmers are verified (walk-ins approved)', '3. Farmers request help', '4. Offices check and decide', '5. Claiming day: release and AR', '6. Reports'] as $chapter)
                 <li class="rounded-[12px] bg-tint px-[8px] py-[10px] text-brand">{{ $chapter }}</li>
