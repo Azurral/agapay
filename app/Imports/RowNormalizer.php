@@ -71,7 +71,8 @@ final class RowNormalizer
             } elseif (CarbonImmutable::parse($data['birthdate'])->age < 18) {
                 $blocking[] = 'Under 18 (born '.CarbonImmutable::parse($data['birthdate'])->format('M j, Y').')';
             }
-        } elseif (! isset($corrupt['birthdate'])) {
+        } elseif (! isset($corrupt['birthdate']) && Beneficiary::isNoRsbsa($raw['rsbsa_number'] ?? null)) {
+            // DA's Final List has no birthdates: its rows are matched by RSBSA No. instead (see the import's dedupe).
             $blocking[] = 'Missing birthdate';
         }
 

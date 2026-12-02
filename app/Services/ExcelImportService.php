@@ -296,12 +296,22 @@ final class ExcelImportService
         }
     }
 
+    /**
+     * Name, Birthdate and Barangay; DA's Final List of Beneficiaries (the manuscript's format) has no birthdates, so an
+     * RSBSA No. column stands in for Birthdate and its farmers are matched by number. The message says what is missing
+     * and which columns were read, so a sheet in another layout can be fixed.
+     */
     private function ensureRequiredColumns(MappedHeader $header): void
     {
-        $hasName = $header->has('full_name') || ($header->has('first_name') && $header->has('last_name'));
-
-        if (! $hasName || ! $header->has('birthdate') || ! $header->has('barangay')) {
-            throw new ImportFileException('The sheet needs Name (or First Name and Last Name), Birthdate and Barangay columns.');
+        $missing = array_keys(array_filter([
+            'Name' => ! $header->has('full_name') && ! ($header->has('first_name') && $header->has('last_name')),
+            'Birthdate' => ! $header->has('birthdate') && ! $header->has('rsbsa_number'),
+            'Barangay' => ! $header->has('barangay'),
+        ]));
+        if ($missing !== []) {
+            $found = array_values(array_unique(array_map(ColumnMapper::label(...), $header->columns)));
+            throw new ImportFileException('The sheet needs Name (or First Name and Last Name), Birthdate and Barangay columns (or RSBSA No. instead of Birthdate). '
+                .'Missing: '.implode(', ', $missing).'. Found: '.rtrim($found === [] ? 'none' : implode(', ', $found), '.').'.');
         }
     }
 
@@ -353,6 +363,9 @@ final class ExcelImportService
                     $samePerson($owner->first_name, $owner->last_name) => $skip('Already in AGAPAY'),
                     default => $exclude("RSBSA No. {$data['rsbsa_number']} belongs to {$owner->fullName()}"),
                 };
+            } elseif ($data['birthdate'] === null) {
+                // A row of DA's Final List (no birthdate) can only match a farmer already in AGAPAY by RSBSA No.
+                $exclude("Not in AGAPAY yet: DA's list has no birthdate, so add RSBSA No. {$data['rsbsa_number']} with Add Beneficiary");
             } elseif (isset($byIdentity[$identity])) {
                 $existing = $byIdentity[$identity];
                 if ($existing->rsbsa_number && $rsbsa && mb_strtolower(trim($existing->rsbsa_number)) !== $rsbsa) {

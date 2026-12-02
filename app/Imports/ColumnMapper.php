@@ -19,7 +19,7 @@ final class ColumnMapper
         'street' => ['street', 'street name'],
         'barangay' => ['barangay', 'brgy', 'bgy', 'barangay name'],
         'contact_number' => ['contact', 'contact no', 'contact number', 'mobile', 'mobile no', 'cellphone', 'cellphone no', 'cp no', 'phone'],
-        'farm_area_ha' => ['farm area', 'farm area ha', 'area', 'area ha', 'hectares', 'hectare', 'farm size', 'ha', 'farm'],
+        'farm_area_ha' => ['farm area', 'farm area ha', 'area', 'area ha', 'hectares', 'hectare', 'farm size', 'ha', 'farm', 'area to be planted', 'area planted'],
         'crop_type' => ['crop', 'crop type', 'commodity'],
         'rsbsa_number' => ['rsbsa', 'rsbsa no', 'rsbsa number', 'rsbsa id', 'reference no'],
         'intervention' => ['intervention', 'assistance', 'program'],
@@ -102,7 +102,11 @@ final class ColumnMapper
                 continue;
             }
 
-            $field = $this->fieldFor($key);
+            // DA's headings carry units and formats in brackets ("QUANTITY (SACK)", "DATE OF BIRTH (MM/DD/YYYY)"), and
+            // name the RSBSA number in several ways ("SYSTEM GENERATED RSBSA NUMBER", "RSBSA SYSTEM GENERATED NO.").
+            $bare = self::key((string) preg_replace('/\(.*?\)|\[.*?\]/', '', $cell));
+            $field = $this->fieldFor($key) ?? ($bare !== '' && $bare !== $key ? $this->fieldFor($bare) : null)
+                ?? (str_contains($key, 'rsbsa') ? 'rsbsa_number' : null);
             if ($field === null || in_array($field, $columns, true)) {
                 continue;   // unknown heading, or that field is already mapped (first column wins)
             }

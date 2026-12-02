@@ -266,7 +266,7 @@ it('refuses bad files', function (Closure $file, string $message) {
     'wrong type' => [fn () => UploadedFile::fake()->create('notes.pdf', 10), 'Upload an .xlsx, .xls or .csv file.'],
     'too large' => [fn () => UploadedFile::fake()->create('huge.xlsx', 26 * 1024), 'The file is larger than 25 MB.'],
     'header only' => [fn () => spreadsheet([['Name', 'Birthdate', 'Barangay']]), 'The sheet has no data rows under its header.'],
-    'missing columns' => [fn () => spreadsheet([['Name', 'RSBSA No.'], ['Pablo Ramos', 'RSBSA-1']]), 'The sheet needs Name (or First Name and Last Name), Birthdate and Barangay columns.'],
+    'missing columns' => [fn () => spreadsheet([['Name', 'RSBSA No.'], ['Pablo Ramos', 'RSBSA-1']]), 'The sheet needs Name (or First Name and Last Name), Birthdate and Barangay columns (or RSBSA No. instead of Birthdate). Missing: Barangay. Found: Name, RSBSA No.'],
 ]);
 
 it('refuses sheets over the row limit', function () {
