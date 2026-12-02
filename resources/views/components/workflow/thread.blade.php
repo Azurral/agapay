@@ -1,6 +1,9 @@
 @props(['messages', 'action'])
 {{-- Messages between the offices on this request or receipt (e.g. APCO: "RSBSA No. missing"). --}}
 <div class="flex flex-col gap-[8px] text-[13px]">
+    {{-- Fixed-height scroll area; opens scrolled to the newest message. --}}
+    <div x-data x-init="$el.scrollTop = $el.scrollHeight"
+         class="flex h-[280px] flex-col gap-[8px] overflow-y-auto pr-[4px]">
     @forelse ($messages as $message)
         <div @class(['max-w-[80%] rounded-[12px] px-[12px] py-[8px]',
             'self-end bg-tint' => $message->user_id === auth()->id(),
@@ -11,6 +14,7 @@
     @empty
         <p class="text-muted">No messages yet.</p>
     @endforelse
+    </div>
     @can('messages.post')
         <form method="POST" action="{{ $action }}" class="mt-[4px] flex gap-[8px]">
             @csrf
