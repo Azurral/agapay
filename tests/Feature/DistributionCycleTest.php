@@ -31,6 +31,7 @@ it('adds a cycle that the forms and reports offer', function () {
 
     expect(AuditLog::where('action', 'Added Distribution Cycle')->sole()->record_label)->toBe('2026-Q4 Wet Season');
     $this->get('/reports')->assertSee('Cycle: 2026-Q4 Wet Season');
+    allowAddingRecords();
     $this->actingAs(User::where('username', 'Encoder_03')->sole())->get('/intervention-records/create')->assertSee('2026-Q4');
 });
 

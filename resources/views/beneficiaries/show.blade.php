@@ -31,6 +31,11 @@
         <x-slot:actions>
             {{-- The profile in the RSBSA Enrollment Form's layout (manuscript Appendix B), to keep or send to DA. --}}
             <span class="-mt-[6px] flex gap-[8px]">
+                @if ($backUrl ?? null)
+                    {{-- Back to Beneficiary Profiles, on the same page and filters (group, Dec 3). --}}
+                    <a href="{{ $backUrl }}" data-back-to-list
+                       class="border-gradient pill-button mr-[8px] inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">&larr; Back to list</a>
+                @endif
                 <a href="{{ route('beneficiaries.rsbsa-form', $beneficiary) }}" target="_blank"
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Print RSBSA Form</a>
                 {{-- DA's updating slips, filled from the profile's last change (manuscript Appendix B). --}}
@@ -38,8 +43,8 @@
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip A</a>
                 <a href="{{ route('beneficiaries.rsbsa-slip', [$beneficiary, 'b']) }}" target="_blank" title="Change of farm parcel information"
                    class="border-gradient pill-button inline-block rounded-[50px] px-[16px] py-[6px] text-[13px] font-bold">Slip B</a>
-                {{-- No RSBSA number yet: OMAG asks DA for it. --}}
-                @if (! $beneficiary->rsbsa_number)
+                {{-- No RSBSA number yet: OMAG asks DA for it (set aside, group, Dec 3: shown only where RSBSA No. Requests are on). --}}
+                @if (! $beneficiary->rsbsa_number && auth()->user()->can('rsbsa_requests.view'))
                     @can('rsbsa.register')
                         <form method="POST" action="{{ route('rsbsa-requests.store', $beneficiary) }}">
                             @csrf

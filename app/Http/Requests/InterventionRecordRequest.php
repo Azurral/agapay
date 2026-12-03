@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Controllers\InterventionRecordController;
 use App\Models\Beneficiary;
 use App\Models\Intervention;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,7 +23,7 @@ class InterventionRecordRequest extends FormRequest
         return [
             'beneficiary_id' => [Rule::requiredIf(fn () => $this->isMethod('post')), 'integer',
                 Rule::exists('beneficiaries', 'id')->whereNull('deleted_at')],
-            'source' => ['required', 'string', Rule::in(Intervention::SOURCES)],
+            'source' => ['required', 'string', Rule::in(InterventionRecordController::sourcesFor($this->user()))],
             'intervention_id' => ['required', 'integer', Rule::exists('interventions', 'id')->where('source', $source)],
             'distribution_cycle_id' => ['required', 'integer', Rule::exists('distribution_cycles', 'id')],
             'quantity' => ['nullable', 'numeric', 'min:0', 'max:99999'],

@@ -12,6 +12,7 @@ use Illuminate\Database\QueryException;
 
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
+    allowAddingRecords();
     $this->admin = User::where('username', 'Admin_01')->sole();
     $this->agritech = User::where('username', 'Agritech_02')->sole();
     $this->encoder = User::where('username', 'Encoder_03')->sole();

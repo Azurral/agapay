@@ -20,18 +20,18 @@ it('shows the combined role both jobs\' pages in the one story-ordered menu', fu
     $user = userWithRole(Role::AGRITECH_ENCODER);
 
     expect(array_column(Navigation::items($user), 'label'))->toBe([
-        'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'RSBSA No. Requests', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention',
-        'Intervention Records', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Inventory', 'Download Reports', 'How it works',
+        'Home', 'Beneficiary Profiles', 'Add Beneficiary', 'New Request', 'Intervention Requests', 'DA Intervention', 'LGU Intervention',
+        'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Available Stocks', 'Inventory', 'Download Reports', 'How it works',
     ]);
 });
 
 it('lets the combined role do both jobs', function (string $url) {
     $this->actingAs(userWithRole(Role::AGRITECH_ENCODER))->get($url)->assertOk();
-})->with(['/beneficiaries', '/beneficiaries/create', '/intervention-records', '/inventory', '/interventions/da', '/damage-reports/create', '/assistance-requests/create']);
+})->with(['/beneficiaries', '/beneficiaries/create', '/inventory', '/stocks', '/interventions/da', '/damage-reports/create', '/assistance-requests/create']);
 
 it('keeps administrator pages closed to the combined role', function (string $url) {
     $this->actingAs(userWithRole(Role::AGRITECH_ENCODER))->get($url)->assertForbidden();
-})->with(['/users', '/audit-trail', '/distribution-cycles', '/export']);
+})->with(['/users', '/audit-trail', '/distribution-cycles', '/export', '/intervention-records']);
 
 it('gives the combined role its own avatar colour and short name', function () {
     $user = userWithRole(Role::AGRITECH_ENCODER, ['name' => 'Marjie']);

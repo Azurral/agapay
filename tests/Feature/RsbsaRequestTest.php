@@ -2,6 +2,8 @@
 
 use App\Models\AuditLog;
 use App\Models\Beneficiary;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\RsbsaRequest;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -10,6 +12,11 @@ use Database\Seeders\DatabaseSeeder;
 
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
+    // Set aside by the group on Dec 3 (no role has it); the Administrator can turn it back on under Roles.
+    $permission = Permission::where('slug', 'rsbsa_requests.view')->value('id');
+    foreach (Role::whereIn('slug', ['administrator', 'agricultural_technologist', 'data_encoder', 'agritech_encoder', 'da_officer'])->get() as $role) {
+        $role->permissions()->syncWithoutDetaching([$permission]);
+    }
     $this->as = fn (string $username) => $this->actingAs(User::where('username', $username)->sole());
     $this->pedro = Beneficiary::where(['first_name' => 'Pedro', 'last_name' => 'Reyes'])->sole();   // no RSBSA number
 });

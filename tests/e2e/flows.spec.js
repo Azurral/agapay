@@ -95,8 +95,9 @@ test('recording a distribution lowers the stock', async ({ page }) => {
         .first().locator('span').nth(4).innerText(), 10);
     const before = await balance();
 
+    await login(page, 'DA_01');   // DA adds the intervention records (group, Dec 3)
     await page.goto('/intervention-records/create');
-    await pickFarmer(page, 'Liza Domingo');
+    await pickFarmer(page, 'Teresa Ibanez');   // no other spec gives her a program, so the run order does not matter
     await page.selectOption('[name=source]', 'da');
     await page.selectOption('[name=intervention_id]', { label: 'Certified Rice Seeds' });
     await page.fill('[name=quantity]', '1');
@@ -105,6 +106,7 @@ test('recording a distribution lowers the stock', async ({ page }) => {
     await page.getByRole('button', { name: 'Save Intervention Record' }).click();
     await expect(page.getByText('Intervention record saved.')).toBeVisible();
 
+    await login(page, 'Encoder_03');
     await page.goto('/inventory');
     expect(await balance()).toBe(before - 1);
 });

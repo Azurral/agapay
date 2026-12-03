@@ -27,11 +27,13 @@ it('lets OMAG record needs and sums them per need and per barangay', function ()
         ->assertSeeInOrder(['By barangay', 'Samoki', '2', 'Certified Rice Seeds']);
 });
 
-it('shows LGU the survey without letting it record or export, and keeps it away from DA and APCO', function () {
+it('shows LGU and DA the survey without letting them record or export, and keeps it away from APCO', function () {
     ($this->as)('LGU_01')->get('/farmer-needs')->assertOk()->assertDontSee('Record a need')->assertDontSee('Export as .xlsx');
     ($this->as)('LGU_01')->post('/farmer-needs', ['year' => 2027])->assertForbidden();
     ($this->as)('LGU_01')->get('/farmer-needs/export?year=2027')->assertForbidden();   // only OMAG exports
-    ($this->as)('DA_01')->get('/farmer-needs')->assertForbidden();
+    // Group, Dec 3: DA sees the survey too.
+    ($this->as)('DA_01')->get('/farmer-needs')->assertOk()->assertDontSee('Record a need');
+    ($this->as)('DA_01')->post('/farmer-needs', ['year' => 2027])->assertForbidden();
     ($this->as)('APCO_01')->get('/farmer-needs')->assertForbidden();
 });
 

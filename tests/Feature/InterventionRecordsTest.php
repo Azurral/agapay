@@ -9,6 +9,7 @@ use Database\Seeders\DatabaseSeeder;
 
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
+    allowAddingRecords();
     $this->encoder = User::where('username', 'Encoder_03')->sole();
     $this->agritech = User::where('username', 'Agritech_02')->sole();
     $this->q3 = DistributionCycle::where('code', '2026-Q3')->value('id');

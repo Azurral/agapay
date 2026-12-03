@@ -34,11 +34,13 @@ it('seeds one account per office, each saying its office', function (string $use
 it('gives each office its own menu from the one story-ordered list', function (string $username, array $labels) {
     expect(array_column(Navigation::items(User::where('username', $username)->sole()), 'label'))->toBe($labels);
 })->with([
-    // Group, Nov 30 and Dec 2: DA uploads its own masterlist, only OMAG exports; DA has no LGU list or needs survey; APCO only the AR and the DA list.
-    'DA' => ['DA_01', ['Home', 'Upload Excel', 'RSBSA No. Requests', 'Requests', 'DA Intervention', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'How it works']],
-    'APCO' => ['APCO_01', ['Home', 'DA Intervention', 'Receipts (AR)', 'How it works']],
-    'LGU' => ['LGU_01', ['Home', 'Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'How it works']],
-    'Barangay' => ['Brgy_Samoki_01', ['Home', 'New Request', 'Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Receipts (AR)', 'How it works']],
+    // Group, Nov 30, Dec 2 and Dec 3: DA uploads its own masterlist and keeps the intervention records, only OMAG exports;
+    // DA has no LGU list; APCO only the AR; LGU has no DA list; DA and LGU see their available stocks.
+    'DA' => ['DA_01', ['Home', 'Upload Excel', 'Intervention Requests', 'DA Intervention', 'Intervention Records', 'Farmer Needs Survey', 'Claiming Calendar',
+        'Receipts (AR)', 'Crisis Reports', 'Available Stocks', 'How it works']],
+    'APCO' => ['APCO_01', ['Home', 'Receipts (AR)', 'How it works']],
+    'LGU' => ['LGU_01', ['Home', 'Intervention Requests', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Available Stocks', 'How it works']],
+    'Barangay' => ['Brgy_Samoki_01', ['Home', 'New Request', 'Intervention Requests', 'DA Intervention', 'LGU Intervention', 'Claiming Calendar', 'Receipts (AR)', 'How it works']],
 ]);
 
 it('keeps the pages an office no longer has closed, even by direct link', function (string $username, array $closed) {
@@ -47,9 +49,10 @@ it('keeps the pages an office no longer has closed, even by direct link', functi
         $this->get($url)->assertForbidden();
     }
 })->with([
-    'DA: no exports, LGU list or survey' => ['DA_01', ['/export', '/reports', '/interventions/lgu', '/farmer-needs', '/assistance-requests/export', '/damage-reports/pdf']],
-    'APCO: only the AR and the DA list' => ['APCO_01', ['/requests', '/interventions/lgu', '/claiming', '/damage-reports', '/rsbsa-requests']],
-    'LGU: no report downloads' => ['LGU_01', ['/reports', '/export', '/import', '/assistance-requests/export', '/farmer-needs/export']],
+    'DA: no exports or LGU list' => ['DA_01', ['/export', '/reports', '/interventions/lgu', '/assistance-requests/export', '/damage-reports/pdf', '/rsbsa-requests', '/inventory']],
+    'APCO: only the AR' => ['APCO_01', ['/requests', '/interventions/da', '/interventions/lgu', '/claiming', '/damage-reports', '/rsbsa-requests', '/stocks']],
+    'LGU: no report downloads or DA list' => ['LGU_01', ['/reports', '/export', '/import', '/assistance-requests/export', '/farmer-needs/export', '/interventions/da', '/intervention-records']],
+    'OMAG: no intervention records or RSBSA No. requests' => ['Admin_01', ['/intervention-records', '/intervention-records/create', '/rsbsa-requests']],
 ]);
 
 it('needs a barangay for a Barangay Secretary account, and clears it for other roles', function () {

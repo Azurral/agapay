@@ -9,7 +9,7 @@ return [
     'consent_text' => 'The farmer has given consent for OMAG to record and use their personal information for agricultural programs and assistance, as stated in the privacy notice.',
     'import_consent_text' => 'The farmers in this file gave consent for OMAG to record and use their personal information for agricultural programs and assistance (for example on their RSBSA forms), as stated in the privacy notice.',
 
-    'version' => '0.21.3',
+    'version' => '0.22.0',
 
     // In-app updates of the office copy ("AGAPAY for Windows"): the Administrator sees "Update available" when GitHub
     // has a newer release. Off in a development copy, which is updated from the source code.
@@ -78,7 +78,7 @@ return [
         ]],
         ['label' => 'Requests & Programs', 'items' => [
             ['label' => 'New Request', 'route' => 'assistance-requests.create', 'icon' => 'plus', 'permission' => 'requests.create'],
-            ['label' => 'Requests', 'route' => 'assistance-requests.index', 'icon' => 'task', 'permission' => 'requests.view'],
+            ['label' => 'Intervention Requests', 'route' => 'assistance-requests.index', 'icon' => 'task', 'permission' => 'requests.view'],
             ['label' => 'DA Intervention', 'route' => 'interventions.da', 'icon' => 'report', 'permission' => 'interventions.view'],
             ['label' => 'LGU Intervention', 'route' => 'interventions.lgu', 'match' => ['tab' => null], 'icon' => 'report', 'permission' => 'interventions.view_lgu'],
             ['label' => 'Intervention Records', 'route' => 'intervention-records.index', 'icon' => 'report', 'permission' => 'intervention_records.manage'],
@@ -94,6 +94,7 @@ return [
             ['label' => 'File Crisis Report', 'route' => 'damage.create', 'icon' => 'plus', 'permission' => 'damage.create'],
         ]],
         ['label' => 'Supplies & Reports', 'items' => [
+            ['label' => 'Available Stocks', 'route' => 'stocks.index', 'icon' => 'inventory', 'permission' => 'stocks.view'],
             ['label' => 'Inventory', 'route' => 'inventory.index', 'icon' => 'inventory', 'permission' => 'inventory.view'],
             ['label' => 'Download Reports', 'route' => 'reports.index', 'icon' => 'audit', 'permission' => 'reports.generate'],
             ['label' => 'Export List', 'route' => 'export.index', 'icon' => 'report', 'permission' => 'export.run'],

@@ -33,6 +33,7 @@ use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\RsbsaRequestController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SidebarController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\SystemUpdateController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ValidationProofController;
@@ -128,11 +129,13 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
     });
     Route::middleware('can:intervention_records.manage')->group(function () {
         Route::get('/intervention-records', [InterventionRecordController::class, 'index'])->name('intervention-records.index');
-        Route::get('/intervention-records/create', [InterventionRecordController::class, 'create'])->name('intervention-records.create');
-        Route::post('/intervention-records', [InterventionRecordController::class, 'store'])->name('intervention-records.store');
+        // DA adds the records (group, Dec 3); OMAG keeps the list to edit and claim.
+        Route::get('/intervention-records/create', [InterventionRecordController::class, 'create'])->middleware('can:intervention_records.create')->name('intervention-records.create');
+        Route::post('/intervention-records', [InterventionRecordController::class, 'store'])->middleware('can:intervention_records.create')->name('intervention-records.store');
         Route::get('/intervention-records/{record}/edit', [InterventionRecordController::class, 'edit'])->name('intervention-records.edit');
         Route::put('/intervention-records/{record}', [InterventionRecordController::class, 'update'])->name('intervention-records.update');
     });
+    Route::get('/stocks', [StockController::class, 'index'])->middleware('can:stocks.view')->name('stocks.index');
     Route::get('/inventory', [InventoryController::class, 'index'])->middleware('can:inventory.view')->name('inventory.index');
     Route::post('/inventory/movements', [InventoryController::class, 'storeMovement'])->middleware('can:inventory.manage')->name('inventory.movements.store');
     Route::middleware('can:inventory.manage')->group(function () {
@@ -223,6 +226,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/distribution-cycles', [DistributionCycleController::class, 'index'])->name('cycles.index');
         Route::post('/distribution-cycles', [DistributionCycleController::class, 'store'])->name('cycles.store');
         Route::put('/distribution-cycles/{cycle}', [DistributionCycleController::class, 'update'])->name('cycles.update');
+        Route::post('/claiming/schedule', [DistributionCycleController::class, 'schedule'])->name('claiming.schedule');
     });
 
     Route::middleware('can:reports.generate')->group(function () {

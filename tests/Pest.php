@@ -4,6 +4,7 @@ use App\Models\Barangay;
 use App\Models\Beneficiary;
 use App\Models\Intervention;
 use App\Models\InterventionRecord;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -33,6 +34,16 @@ function userWithRole(?string $slug, array $attributes = []): User
         'role_id' => $slug ? Role::where('slug', $slug)->value('id') : null,
         ...$attributes,
     ]);
+}
+
+/**
+ * DA adds the intervention records (group, Dec 3). Tests of the record rules (stock, household, duplicates) still add
+ * them as an OMAG encoder, given the permission, so both DA and LGU programs can be tried.
+ */
+function allowAddingRecords(string $role = Role::ENCODER): void
+{
+    $permissions = Permission::whereIn('slug', ['intervention_records.manage', 'intervention_records.create'])->pluck('id');
+    Role::where('slug', $role)->sole()->permissions()->syncWithoutDetaching($permissions);
 }
 
 /** Id of a seeded barangay by name (BarangaySeeder must have run). */

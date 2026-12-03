@@ -36,6 +36,8 @@ class BeneficiaryController extends Controller
             ->when($interventionId, fn ($q) => $q->whereHas('interventionRecords', fn ($r) => $r->where('intervention_id', $interventionId)))
             ->orderBy('last_name')->orderBy('first_name')->orderBy('id')
             ->paginate(15)->withQueryString();
+        // The profile's Back button returns to this page of the list, with the same filters (group, Dec 3).
+        $request->session()->put('beneficiaries.list_url', $request->fullUrl());
 
         return view('beneficiaries.index', [
             'beneficiaries' => $beneficiaries,
@@ -96,6 +98,7 @@ class BeneficiaryController extends Controller
                 default => 'claim',
             },
             'barangays' => Barangay::orderBy('name')->get(['id', 'name']),
+            'backUrl' => $user->can('beneficiaries.manage') ? $request->session()->get('beneficiaries.list_url', route('beneficiaries.index')) : null,
         ]);
     }
 

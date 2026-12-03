@@ -53,6 +53,11 @@ class ClaimingController extends Controller
             'month' => $month,
             'days' => $days,
             'cycles' => DistributionCycle::whereNotNull('schedule_date')->orderByDesc('schedule_date')->limit(6)->get(),
+            // OMAG schedules claiming days here (group, Dec 3): any cycle not yet completed, unscheduled ones first.
+            'schedulable' => $request->user()->can('cycles.manage')
+                ? DistributionCycle::where('status', '!=', DistributionCycle::STATUS_COMPLETED)->orderByRaw('schedule_date IS NOT NULL')
+                    ->orderByDesc('schedule_date')->orderByDesc('id')->get()
+                : collect(),
         ]);
     }
 

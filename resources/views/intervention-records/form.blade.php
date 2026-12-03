@@ -2,7 +2,7 @@
     $editing = $record !== null;
     $box = 'flex h-[44px] items-center rounded-[10px] border bg-white px-[16px] text-[14px] font-bold leading-[20px]';
     $control = 'ml-[6px] h-full min-w-0 flex-1 bg-transparent font-bold outline-none placeholder:text-muted';
-    $source = old('source', $record?->intervention->source ?? '');
+    $source = old('source', $record?->intervention->source ?? (count($sources) === 1 ? $sources[0] : ''));
     $status = old('distribution_status', $record?->isClaimed() ? 'distributed' : ($editing ? 'not_distributed' : ''));
     $picked = $editing ? null : (old('beneficiary_id') ? \App\Models\Beneficiary::with('barangay')->find(old('beneficiary_id')) : null);
 @endphp
@@ -59,8 +59,8 @@
                         <span class="shrink-0">Program:</span>
                         <select name="source" x-model="source" @change="intervention = ''" required class="{{ $control }} cursor-pointer" :class="source === '' && 'text-muted'">
                             <option value="" disabled>DA / LGU</option>
-                            <option value="da">DA - Department of Agriculture</option>
-                            <option value="lgu">LGU - Local Government Unit</option>
+                            @if (in_array('da', $sources, true))<option value="da">DA - Department of Agriculture</option>@endif
+                            @if (in_array('lgu', $sources, true))<option value="lgu">LGU - Local Government Unit</option>@endif
                         </select>
                     </label>
                     @error('source')<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $message }}</p>@enderror

@@ -277,14 +277,14 @@ test('BB-20 DA intervention: record for a farmer with an RSBSA No.', async ({ pa
     await login(page, 'Admin_01');
     await approveWalkIn(page, 'Bryan Fagyao');
     await approveWalkIn(page, 'Joy Kiwang');
-    await login(page, 'Encoder_03');
+    await login(page, 'DA_01');   // DA adds the intervention records (group, Dec 3)
     await addRecord(page, 'Bryan Fagyao', 'da', 'Certified Rice Seeds');
     actual(`Stored; message "${await shown(page, 'Intervention record saved.')}".`);
 });
 
 test('BB-21 DA intervention: farmer without an RSBSA No.', async ({ page }) => {
     testCase({ module: 'DA intervention', kind: 'Equivalence partitioning', input: 'Joy Kiwang (no RSBSA No.), DA Certified Rice Seeds', expected: 'Refused: DA programs need an RSBSA No.' });
-    await login(page, 'Encoder_03');
+    await login(page, 'DA_01');
     await addRecord(page, 'Joy Kiwang', 'da', 'Certified Rice Seeds');
     actual(`Not stored; message "${await shown(page, /has no RSBSA No\./)}".`);
 });
@@ -298,7 +298,7 @@ test('BB-22 DA intervention: release (process claim)', async ({ page }) => {
 
 test('BB-23 DA intervention: one per household per cycle', async ({ page }) => {
     testCase({ module: 'DA intervention', input: 'PAFF (one per household) for Juan and Maria Dela Cruz (same household); claim Juan, then Maria', expected: 'Juan\'s claim succeeds; Maria\'s is refused because her household already claimed.' });
-    await login(page, 'Encoder_03');
+    await login(page, 'DA_01');
     for (const farmer of ['Juan Dela Cruz', 'Maria Dela Cruz']) {
         await addRecord(page, farmer, 'da', 'PAFF');
         await expect(page.getByText('Intervention record saved.')).toBeVisible();
@@ -344,10 +344,14 @@ test('BB-25 DA intervention: a deceased farmer cannot be claimed, even by a prox
 // ---------------------------------------------------------------- LGU interventions
 
 test('BB-26 LGU intervention: farmer without an RSBSA No.', async ({ page }) => {
-    testCase({ module: 'LGU intervention', kind: 'Equivalence partitioning', input: 'Joy Kiwang (no RSBSA No.), LGU Municipal Cash Subsidy', expected: 'The local intervention record is stored (LGU programs need no RSBSA No.).' });
+    testCase({ module: 'LGU intervention', kind: 'Equivalence partitioning', input: 'New Request: Joy Kiwang (no RSBSA No.), LGU Municipal Cash Subsidy', expected: 'The request is filed (LGU programs need no RSBSA No.).' });
+    // LGU records come from approved requests; only DA adds records by hand, and only for DA programs (group, Dec 3).
     await login(page, 'Encoder_03');
-    await addRecord(page, 'Joy Kiwang', 'lgu', 'Municipal Cash Subsidy');
-    actual(`Stored; message "${await shown(page, 'Intervention record saved.')}".`);
+    await page.goto('/assistance-requests/create');
+    await pickFarmer(page, 'Joy Kiwang');
+    await page.selectOption('[name=intervention_id]', { label: 'Municipal Cash Subsidy' });
+    await page.getByRole('button', { name: 'File Request' }).click();
+    actual(`Filed; message "${await shown(page, 'Request filed for Joy Kiwang. OMAG checks it next.')}".`);
 });
 
 // ---------------------------------------------------------------- Inventory
@@ -372,8 +376,10 @@ test('BB-28 Inventory: a release lowers the stock', async ({ page }) => {
     testCase({ module: 'Inventory', input: 'Record a distributed Certified Rice Seeds release of 2 for Liza Domingo', expected: 'The balance goes down by 2 by itself.' });
     await login(page, 'Encoder_03');
     const before = await stock(page, 'Certified Rice Seeds');
+    await login(page, 'DA_01');
     await addRecord(page, 'Liza Domingo', 'da', 'Certified Rice Seeds', { distributed: true, quantity: '2' });
     await expect(page.getByText('Intervention record saved.')).toBeVisible();
+    await login(page, 'Encoder_03');
     const after = await stock(page, 'Certified Rice Seeds');
     expect(after).toBe(before - 2);
     actual(`Balance ${before} → ${after} with no manual stock entry.`);
@@ -381,7 +387,7 @@ test('BB-28 Inventory: a release lowers the stock', async ({ page }) => {
 
 test('BB-29 Inventory: release larger than the stock', async ({ page }) => {
     testCase({ module: 'Inventory', kind: 'Boundary value', input: 'Process Claim of Certified Rice Seeds for Ana Dela Cruz, quantity 99,999 (more than the balance)', expected: 'Refused: not enough stock; the balance is unchanged.' });
-    await login(page, 'Encoder_03');
+    await login(page, 'DA_01');
     await addRecord(page, 'Ana Dela Cruz', 'da', 'Certified Rice Seeds');
     await login(page, 'Admin_01');
     const before = await stock(page, 'Certified Rice Seeds');
@@ -485,7 +491,7 @@ test('BB-36 Import: valid spreadsheet', async ({ page }) => {
     testCase({ module: 'Excel import', input: 'CSV with 2 farmers (Name, Birthdate, Barangay, RSBSA No.), consent ticked', expected: 'The supported records are imported.' });
     const file = join(scratch, 'masterlist.csv');
     writeFileSync(file, 'Name,Birthdate,Barangay,RSBSA No.\nRamil Kinaw,1980-05-10,Samoki,RSBSA-7001\nGrace Lumiwes,1975-11-02,Tocucan,RSBSA-7002\n');
-    await login(page, 'Encoder_03');
+    await login(page, 'DA_01');   // DA uploads its own masterlist (group, Dec 2)
     await page.goto('/import');
     await page.setInputFiles('input[name=file]', file);
     const preview = await shown(page, /rows? matched automatically/);

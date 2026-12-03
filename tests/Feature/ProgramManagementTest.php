@@ -32,6 +32,7 @@ it('adds a program that is then offered when encoding records', function () {
         ->and(AuditLog::where('action', 'Added Program')->exists())->toBeTrue();
 
     $encoder = userWithRole(Role::ENCODER);
+    allowAddingRecords();
     $this->actingAs($encoder)->get('/intervention-records/create')->assertSee('Heirloom Rice Seeds');
 });
 
@@ -42,6 +43,7 @@ it('edits a program and can deactivate it so it is no longer offered', function 
         ->assertRedirect(route('programs.index'));
 
     expect($seedlings->fresh())->name->toBe('Emergency Vegetable Seedlings')->allow_repeat->toBeTrue()->is_active->toBeFalse();
+    allowAddingRecords();
     $this->actingAs(userWithRole(Role::ENCODER))->get('/intervention-records/create')->assertDontSee('Emergency Vegetable Seedlings');
 });
 

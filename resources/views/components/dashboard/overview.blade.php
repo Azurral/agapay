@@ -10,6 +10,14 @@
     ];
     $shownTiles = array_values(array_filter($widgets, fn ($id) => isset($tiles[$id])));
     $shownCharts = array_values(array_filter($widgets, fn ($id) => in_array($id, ['chart_releases', 'chart_barangays', 'chart_stock'], true)));
+    // Pending requests open the request itself (group, Dec 3: no window in between): the one waiting for this office, or
+    // the list of those waiting for it.
+    $requestsUrl = null;
+    if (auth()->user()?->can('requests.view')) {
+        $waiting = \App\Models\AssistanceRequest::whereIn('status', \App\Models\AssistanceRequest::OPEN)->get()
+            ->filter(fn ($r) => $r->isTurnOf(auth()->user()));
+        $requestsUrl = $waiting->count() === 1 ? route('assistance-requests.show', $waiting->first()) : route('assistance-requests.index');
+    }
     $chartCols = ['grid-cols-1', 'grid-cols-[1.25fr_1fr]', 'grid-cols-[1.25fr_1fr_1fr]'][max(0, count($shownCharts) - 1)];
 @endphp
 {{-- Home page data presentation (App\Support\DashboardOverview). Every bar also prints its number; the tiles and bars
@@ -28,14 +36,15 @@
     <div class="mt-[14px] grid gap-[14px]" style="grid-template-columns: repeat({{ count($shownTiles) }}, minmax(0, 1fr))">
         @foreach ($shownTiles as $id)
             @php([$label, $value, $note, $modal] = $tiles[$id])
-            {{-- A button, like the Crisis Reports cards: opens what the number is made of. --}}
-            <button type="button" x-data @click="$dispatch('open-modal', '{{ $modal }}')" aria-haspopup="dialog" data-dash-tile="{{ $modal }}"
+            {{-- A button, like the Crisis Reports cards: opens what the number is made of; pending requests open the page. --}}
+            @php($link = $modal === 'dash-requests' ? $requestsUrl : null)
+            <{{ $link ? 'a' : 'button' }} @if ($link) href="{{ $link }}" @else type="button" x-data @click="$dispatch('open-modal', '{{ $modal }}')" aria-haspopup="dialog" @endif data-dash-tile="{{ $modal }}"
                     class="stat-card group relative cursor-pointer rounded-[16px] border-[1.5px] border-transparent bg-[#f7f7f9] px-[18px] py-[14px] text-left transition hover:-translate-y-[2px] hover:border-brand-soft hover:shadow-[0_8px_20px_color-mix(in_srgb,var(--color-brand)_15%,transparent)] focus-visible:border-brand-soft focus-visible:outline-none">
                 <span class="block text-[13px] font-bold text-arrow">{{ $label }}</span>
                 <span class="mt-[2px] block text-[28px] font-bold leading-[34px] tabular-nums">{{ $value }}</span>
                 <span class="block pr-[84px] text-[12px] text-arrow">{{ $note }}</span>
-                <span class="absolute right-[14px] bottom-[12px] text-[12px] font-bold text-brand opacity-70 group-hover:opacity-100">View details &rsaquo;</span>
-            </button>
+                <span class="absolute right-[14px] bottom-[12px] text-[12px] font-bold text-brand opacity-70 group-hover:opacity-100">{{ $link ? 'Open' : 'View details' }} &rsaquo;</span>
+            </{{ $link ? 'a' : 'button' }}>
         @endforeach
     </div>
     @endif

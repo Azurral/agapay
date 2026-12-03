@@ -38,6 +38,48 @@ class DistributionCycleController extends Controller
         return redirect()->route('cycles.index')->with('status', "{$cycle->label} saved.");
     }
 
+    /**
+     * Schedule a claiming day from the Claiming Calendar (group, Dec 3): give a cycle (an unscheduled one, such as the
+     * quarter's cycle opened when an office approved a request) its dates and venue, or open a new cycle for the
+     * quarter of the date.
+     */
+    public function schedule(Request $request): RedirectResponse
+    {
+        $request->merge(['venue' => is_string($request->input('venue')) ? trim(preg_replace('/\s+/', ' ', $request->input('venue'))) : $request->input('venue')]);
+        $data = $request->validate([
+            'cycle_id' => ['nullable', 'integer', Rule::exists('distribution_cycles', 'id')->whereNot('status', DistributionCycle::STATUS_COMPLETED)],
+            'schedule_date' => ['required', 'date'],
+            'claim_end_date' => ['nullable', 'date', 'after_or_equal:schedule_date'],
+            'venue' => ['nullable', 'string', 'max:255'],
+        ], [
+            'cycle_id.exists' => 'Choose a cycle that is not completed.',
+            'schedule_date.*' => 'Enter the first claiming day.',
+            'claim_end_date.after_or_equal' => 'The claiming period cannot end before it starts.',
+            'claim_end_date.date' => 'Enter the last claiming day.',
+        ]);
+        $date = CarbonImmutable::parse($data['schedule_date']);
+
+        if ($data['cycle_id'] ?? null) {
+            $cycle = DistributionCycle::findOrFail($data['cycle_id']);
+        } else {
+            $code = $date->year.'-Q'.$date->quarter;
+            $cycle = DistributionCycle::firstOrNew(['code' => $code]);
+            if ($cycle->exists && $cycle->status === DistributionCycle::STATUS_COMPLETED) {
+                throw ValidationException::withMessages(['cycle_id' => "{$code} is already completed. Choose another cycle."]);
+            }
+            $cycle->label ??= "{$code} Claiming";
+            $cycle->status ??= DistributionCycle::STATUS_SCHEDULED;
+        }
+
+        $cycle = $this->save($cycle, [
+            'code' => $cycle->code, 'label' => $cycle->label, 'status' => $cycle->status,
+            'schedule_date' => $date->toDateString(), 'claim_end_date' => $data['claim_end_date'] ?? null, 'venue' => $data['venue'] ?: null,
+        ]);
+
+        return redirect()->route('claiming.index', ['month' => $date->format('Y-m')])
+            ->with('status', "{$cycle->code} claiming scheduled for {$cycle->claimingLabel()}.");
+    }
+
     /** @param array<string, mixed> $data */
     private function save(DistributionCycle $cycle, array $data): DistributionCycle
     {

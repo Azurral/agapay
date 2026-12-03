@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Exceptions\InsufficientStock;
 use App\Exceptions\InterventionRuleViolation;
 use App\Http\Requests\InterventionRecordRequest;
+use App\Models\Barangay;
 use App\Models\Beneficiary;
 use App\Models\DistributionCycle;
 use App\Models\Intervention;
 use App\Models\InterventionRecord;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\ClaimService;
 use App\Services\InterventionAssignment;
 use Illuminate\Database\DetectsConcurrencyErrors;
@@ -19,7 +22,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use PDOException;
 
-/** Data Encoder "Intervention Records" (Figma 430:1603 list, 446:198 form). */
+/**
+ * "Intervention Records" (Figma 430:1603 list, 446:198 form). DA adds the records (group, Dec 3) and sees its own DA
+ * programs only; OMAG keeps the list to edit and claim.
+ */
 class InterventionRecordController extends Controller
 {
     use DetectsConcurrencyErrors;
@@ -33,10 +39,13 @@ class InterventionRecordController extends Controller
         $name = mb_substr($request->queryText('name'), 0, 100);
         $rsbsa = mb_substr($request->queryText('rsbsa'), 0, 50);
         $interventionId = ctype_digit($request->queryText('intervention')) ? (int) $request->queryText('intervention') : null;
+        $barangayId = ctype_digit($request->queryText('barangay')) ? (int) $request->queryText('barangay') : null;
+        $sources = self::sourcesFor($request->user());
 
         return view('intervention-records.index', [
-            'records' => InterventionRecord::with(['beneficiary', 'intervention', 'cycle'])
-                ->whereIn('beneficiary_id', Beneficiary::select('id'))
+            'records' => InterventionRecord::with(['beneficiary.barangay:id,name', 'intervention', 'cycle'])
+                ->whereIn('beneficiary_id', Beneficiary::select('id')->when($barangayId, fn (Builder $b) => $b->where('barangay_id', $barangayId)))
+                ->whereHas('intervention', fn (Builder $i) => $i->whereIn('source', $sources))
                 ->when($name !== '', fn (Builder $q) => $q->whereHas('beneficiary', fn (Builder $b) => $b->search($name)))
                 ->when($rsbsa !== '', fn (Builder $q) => $q->whereHas('beneficiary', fn (Builder $b) => $b->whereRaw(
                     "LOWER(rsbsa_number) LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($rsbsa)).'%']
@@ -44,18 +53,21 @@ class InterventionRecordController extends Controller
                 ->when($interventionId, fn (Builder $q) => $q->where('intervention_id', $interventionId))
                 ->orderByDesc('distribution_cycle_id')->orderBy('id')
                 ->paginate(15)->withQueryString(),
-            'interventionOptions' => self::interventionOptions(),
+            'interventionOptions' => self::interventionOptions($sources),
+            'barangays' => Barangay::orderBy('name')->pluck('name', 'id')->all(),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return $this->form(null);
+        return $this->form(null, $request->user());
     }
 
-    public function edit(InterventionRecord $record): View
+    public function edit(Request $request, InterventionRecord $record): View
     {
-        return $this->form($record->load(['beneficiary.barangay', 'intervention', 'cycle']));
+        $this->authorizeSource($request->user(), $record);
+
+        return $this->form($record->load(['beneficiary.barangay', 'intervention', 'cycle']), $request->user());
     }
 
     public function store(InterventionRecordRequest $request): RedirectResponse
@@ -95,6 +107,7 @@ class InterventionRecordController extends Controller
 
     public function update(InterventionRecordRequest $request, InterventionRecord $record): RedirectResponse
     {
+        $this->authorizeSource($request->user(), $record);
         $data = $request->validated();
         $stage = 'distribution_status';
 
@@ -133,19 +146,34 @@ class InterventionRecordController extends Controller
         return redirect()->route('intervention-records.index')->with('status', 'Intervention record saved.');
     }
 
-    /** @return array<int, string> id => "DA - Certified Rice Seeds" */
-    public static function interventionOptions(): array
+    /** The programs an account keeps records of: DA its own DA programs, OMAG both. @return list<string> */
+    public static function sourcesFor(User $user): array
     {
-        return Intervention::orderBy('source')->orderBy('name')->get()
+        return $user->office() === Role::OFFICE_DA ? [Intervention::SOURCE_DA] : Intervention::SOURCES;
+    }
+
+    private function authorizeSource(User $user, InterventionRecord $record): void
+    {
+        abort_unless(in_array($record->intervention?->source, self::sourcesFor($user), true), 403);
+    }
+
+    /**
+     * @param  list<string>  $sources
+     * @return array<int, string> id => "DA - Certified Rice Seeds"
+     */
+    public static function interventionOptions(array $sources = Intervention::SOURCES): array
+    {
+        return Intervention::whereIn('source', $sources)->orderBy('source')->orderBy('name')->get()
             ->mapWithKeys(fn (Intervention $i) => [$i->id => "{$i->sourceLabel()} - {$i->name}"])->all();
     }
 
-    private function form(?InterventionRecord $record): View
+    private function form(?InterventionRecord $record, User $user): View
     {
         return view('intervention-records.form', [
             'record' => $record,
+            'sources' => self::sourcesFor($user),
             // A record of a program deactivated since keeps showing its program, marked inactive.
-            'interventions' => Intervention::active()->orderBy('name')->get(['id', 'source', 'name'])
+            'interventions' => Intervention::active()->whereIn('source', self::sourcesFor($user))->orderBy('name')->get(['id', 'source', 'name'])
                 ->when($record?->intervention && ! $record->intervention->is_active, fn ($list) => $list->push(
                     $record->intervention->replicate()->forceFill(['id' => $record->intervention->id, 'name' => $record->intervention->name.' (inactive)'])
                 )),

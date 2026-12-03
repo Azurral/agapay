@@ -23,6 +23,7 @@ final class PermissionCatalog
         'interventions.claim' => ['Process intervention claims', 'Interventions'],
         'interventions.archive' => ['Archive and restore intervention records', 'Interventions'],
         'intervention_records.manage' => ['Encode intervention records', 'Interventions'],
+        'intervention_records.create' => ['Add intervention records (DA)', 'Interventions'],
         'cycles.manage' => ['Manage distribution cycles', 'Interventions'],
         'programs.manage' => ['Manage DA and LGU programs', 'Interventions'],
         'requests.create' => ['File assistance requests', 'Interventions'],
@@ -31,6 +32,7 @@ final class PermissionCatalog
         'requests.decide' => ['Approve or deny assistance requests', 'Interventions'],
         'inventory.view' => ['View inventory', 'Inventory'],
         'inventory.manage' => ['Record stock movements', 'Inventory'],
+        'stocks.view' => ['View the available stocks of the programs', 'Inventory'],
         'damage.view' => ['View agricultural damage reports', 'Damage Recording'],
         'damage.create' => ['File agricultural damage reports', 'Damage Recording'],
         'damage.validate' => ['Validate agricultural damage reports', 'Damage Recording'],
@@ -50,6 +52,12 @@ final class PermissionCatalog
         'needs.manage' => ['Record the farmer needs survey', 'Process'],
     ];
 
+    /**
+     * Not given to the Administrator by default (group, Dec 3): only DA keeps and adds the intervention records, and the
+     * RSBSA No. requests are set aside (no role has them; the Administrator can turn them back on under Roles).
+     */
+    public const NOT_FOR_ADMIN = ['intervention_records.manage', 'intervention_records.create', 'rsbsa_requests.view'];
+
     /** Every role keeps its landing page; without it login ends on a 403. */
     public const ALWAYS_GRANTED = ['dashboard.view'];
 
@@ -60,28 +68,29 @@ final class PermissionCatalog
         'dashboard.view', 'beneficiaries.view',
         'interventions.view', 'interventions.view_lgu', 'interventions.validate', 'interventions.claim', 'claiming.view',
         'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create', 'requests.view',
-        'requests.forward', 'ar.view', 'ar.sign', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
+        'requests.forward', 'ar.view', 'ar.sign', 'messages.post', 'needs.view', 'needs.manage', 'stocks.view',
     ];
 
     private const ENCODER_DEFAULTS = [
         'dashboard.view', 'beneficiaries.view', 'beneficiaries.manage', 'rsbsa.register',
-        'intervention_records.manage', 'interventions.claim', 'claiming.view',
-        'inventory.view', 'inventory.manage',
-        'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post', 'rsbsa_requests.view', 'needs.view', 'needs.manage',
+        'interventions.claim', 'claiming.view',
+        'inventory.view', 'inventory.manage', 'stocks.view',
+        'damage.view', 'damage.create', 'reports.generate', 'requests.create', 'ar.view', 'messages.post', 'needs.view', 'needs.manage',
     ];
 
     /**
      * The other offices (Canva "Users", Dec 4; group, Nov 30 and Dec 2): only OMAG exports, and only DA uploads its own
-     * masterlist, which decides the requests waiting at DA. DA decides the requests LGU cannot give and receives the AR; APCO only signs the AR and
-     * sees the DA list; LGU confirms its programs and receives its ARs; a barangay secretary sees its farmers and the
-     * schedule, files requests and signs the AR for their own barangay.
+     * masterlist, which decides the requests waiting at DA. DA decides the requests LGU cannot give, keeps the intervention
+     * records, sees its stocks and the needs survey, and receives the AR; APCO only signs the AR; LGU confirms its programs
+     * and receives its ARs; a barangay secretary sees its farmers and the schedule, files requests and signs the AR for
+     * their own barangay (group, Dec 3).
      */
     private const OFFICE_DEFAULTS = [
-        Role::DA => ['dashboard.view', 'beneficiaries.view', 'import.run', 'interventions.view', 'claiming.view', 'requests.view', 'requests.decide',
-            'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'rsbsa_requests.view'],
-        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'ar.view', 'ar.sign', 'messages.post'],
-        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
-            'requests.confirm_lgu', 'ar.view', 'ar.receive', 'messages.post', 'needs.view'],
+        Role::DA => ['dashboard.view', 'beneficiaries.view', 'import.run', 'interventions.view', 'intervention_records.manage', 'intervention_records.create', 'claiming.view', 'requests.view', 'requests.decide',
+            'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'stocks.view', 'needs.view'],
+        Role::APCO => ['dashboard.view', 'beneficiaries.view', 'ar.view', 'ar.sign', 'messages.post'],
+        Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
+            'requests.confirm_lgu', 'ar.view', 'ar.receive', 'messages.post', 'needs.view', 'stocks.view'],
         Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
             'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
     ];
@@ -90,7 +99,7 @@ final class PermissionCatalog
     public static function defaults(): array
     {
         return [
-            Role::ADMIN => array_keys(self::PERMISSIONS),
+            Role::ADMIN => array_values(array_diff(array_keys(self::PERMISSIONS), self::NOT_FOR_ADMIN)),
             Role::AGRITECH => self::AGRITECH_DEFAULTS,
             Role::ENCODER => self::ENCODER_DEFAULTS,
             Role::AGRITECH_ENCODER => array_values(array_unique([...self::AGRITECH_DEFAULTS, ...self::ENCODER_DEFAULTS])),

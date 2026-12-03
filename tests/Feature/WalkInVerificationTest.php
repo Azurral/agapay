@@ -58,6 +58,7 @@ it('verifies the Administrator\'s own registrations at once', function () {
 });
 
 it('puts no program on a farmer who is waiting for approval', function () {
+    allowAddingRecords();
     $this->actingAs($this->encoder);
     $farmer = addWalkIn();
 
