@@ -36,6 +36,20 @@ class DistributionCycle extends Model
     }
 
     /** The ongoing cycle, else the latest scheduled one, else the latest one, by schedule date. */
+    /**
+     * The current cycle, or, when OMAG has set none yet (a new copy), this quarter's cycle opened as Scheduled with no
+     * date or venue: an office that approves a request (LGU, DA) cannot add cycles, and OMAG sets the date later.
+     */
+    public static function currentOrOpen(): self
+    {
+        if ($cycle = self::current()) {
+            return $cycle;
+        }
+        $code = now()->year.'-Q'.now()->quarter;
+
+        return self::firstOrCreate(['code' => $code], ['label' => "{$code} Claiming", 'status' => self::STATUS_SCHEDULED]);
+    }
+
     public static function current(): ?self
     {
         $latest = fn ($query) => $query->orderByDesc('schedule_date')->orderByDesc('code')->first();

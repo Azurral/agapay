@@ -325,6 +325,7 @@ final class ExcelImportService
     {
         $byRsbsa = [];
         $byIdentity = [];
+        $byName = [];
         // RSBSA numbers are unique across archived profiles too; identity only counts active ones.
         foreach (Beneficiary::withTrashed()->get(['id', 'first_name', 'middle_name', 'last_name', 'birthdate', 'barangay_id', 'rsbsa_number', 'deleted_at']) as $b) {
             if ($b->rsbsa_number) {
@@ -332,6 +333,7 @@ final class ExcelImportService
             }
             if (! $b->trashed()) {
                 $byIdentity[self::identity($b->first_name, $b->last_name, $b->birthdate->toDateString(), $b->barangay_id)] = $b;
+                $byName[self::nameKey($b->first_name, $b->last_name)][] = $b;
             }
         }
 
@@ -356,6 +358,7 @@ final class ExcelImportService
                 $row['issues'] = [$note];
             };
 
+            $existing = $byIdentity[$identity] ?? self::sameName($byName, $data);
             if ($rsbsa && isset($byRsbsa[$rsbsa])) {
                 $owner = $byRsbsa[$rsbsa];
                 match (true) {
@@ -363,11 +366,9 @@ final class ExcelImportService
                     $samePerson($owner->first_name, $owner->last_name) => $skip('Already in AGAPAY'),
                     default => $exclude("RSBSA No. {$data['rsbsa_number']} belongs to {$owner->fullName()}"),
                 };
-            } elseif ($data['birthdate'] === null) {
-                // A row of DA's Final List (no birthdate) can only match a farmer already in AGAPAY by RSBSA No.
-                $exclude("Not in AGAPAY yet: DA's list has no birthdate, so add RSBSA No. {$data['rsbsa_number']} with Add Beneficiary");
-            } elseif (isset($byIdentity[$identity])) {
-                $existing = $byIdentity[$identity];
+                $row['data']['matched_id'] = $owner->id;
+            } elseif ($existing) {
+                $row['data']['matched_id'] = $existing->id;
                 if ($existing->rsbsa_number && $rsbsa && mb_strtolower(trim($existing->rsbsa_number)) !== $rsbsa) {
                     $exclude("{$existing->fullName()} already has RSBSA No. {$existing->rsbsa_number} in AGAPAY");
                 } elseif ($existing->rsbsa_number || ! $rsbsa || isset($seenRsbsa[$rsbsa])) {
@@ -376,6 +377,9 @@ final class ExcelImportService
                     $row['status'] = ImportRow::UPDATE;
                     $row['data']['beneficiary_id'] = $existing->id;
                 }
+            } elseif ($data['birthdate'] === null) {
+                // A row of DA's Final List (no birthdate) that matches no farmer in AGAPAY by RSBSA No. or by name.
+                $exclude("Not in AGAPAY yet: DA's list has no birthdate, so add RSBSA No. {$data['rsbsa_number']} with Add Beneficiary");
             } elseif ($rsbsa && isset($seenRsbsa[$rsbsa])) {
                 $first = $seenRsbsa[$rsbsa];
                 $samePerson($first['first_name'], $first['last_name'])
@@ -397,6 +401,27 @@ final class ExcelImportService
         }
 
         return $staged;
+    }
+
+    /**
+     * The farmer already in AGAPAY with this first and last name (capitals, spaces and dots ignored): with the same
+     * birthdate in any barangay, or, on DA's Final List (no birthdates), the only one of that name in the barangay.
+     *
+     * @param  array<string, list<Beneficiary>>  $byName
+     */
+    private static function sameName(array $byName, array $data): ?Beneficiary
+    {
+        $named = $byName[self::nameKey($data['first_name'], $data['last_name'])] ?? [];
+        $matches = array_values(array_filter($named, fn (Beneficiary $b) => $data['birthdate'] !== null
+            ? $b->birthdate->toDateString() === $data['birthdate']
+            : $data['barangay_id'] !== null && $b->barangay_id === $data['barangay_id']));
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
+    private static function nameKey(?string $first, ?string $last): string
+    {
+        return preg_replace('/[^\p{L}]+/u', '', mb_strtolower((string) $first)).'|'.preg_replace('/[^\p{L}]+/u', '', mb_strtolower((string) $last));
     }
 
     private static function identity(?string $first, ?string $last, ?string $birthdate, ?int $barangayId): string

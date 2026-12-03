@@ -77,7 +77,7 @@ final class AssistanceRequestService
     {
         return DB::transaction(function () use ($request, $actor) {
             $request = $this->lockPending($request);
-            $cycle = DistributionCycle::current() ?? throw ValidationException::withMessages(['request' => 'Add a distribution cycle first.']);
+            $cycle = DistributionCycle::currentOrOpen();
 
             try {
                 $record = $this->assignment->assign($request->beneficiary, $request->intervention, $cycle,

@@ -66,7 +66,7 @@ class InstallCommand extends Command
             $this->call('migrate', ['--force' => true]);
             $this->call('db:seed', ['--class' => ReferenceDataSeeder::class, '--force' => true]);
             $this->call('db:seed', ['--class' => UserSeeder::class, '--force' => true]);
-            $this->info('Story demo is ready. Start as Admin_01: add the claiming cycle, then Encoder_03 uploads the DA masterlist.');
+            $this->info('Story demo is ready. Start as Admin_01: add the claiming cycle, then DA_01 uploads the DA masterlist.');
 
             return self::SUCCESS;
         }

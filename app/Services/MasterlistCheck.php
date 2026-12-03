@@ -37,8 +37,8 @@ class MasterlistCheck
         if (! $this->applies($actor)) {
             return null;
         }
-        [$rsbsa, $people] = $this->listed($batch);
-        [$listed, $missing] = $this->waiting($actor)->partition(fn (AssistanceRequest $request) => $this->onList($request->beneficiary, $rsbsa, $people));
+        [$rsbsa, $people, $farmers] = $this->listed($batch);
+        [$listed, $missing] = $this->waiting($actor)->partition(fn (AssistanceRequest $request) => $this->onList($request->beneficiary, $rsbsa, $people, $farmers));
 
         return ['listed' => $listed->values(), 'missing' => $missing->values()];
     }
@@ -87,13 +87,16 @@ class MasterlistCheck
             ->filter(fn (AssistanceRequest $request) => $request->beneficiary && $request->isTurnOf($actor));
     }
 
-    /** @return array{0: array<string, true>, 1: array<string, true>} RSBSA numbers and name + birthdate keys on the list */
+    /**
+     * @return array{0: array<string, true>, 1: array<string, true>, 2: array<int, true>} RSBSA numbers, name + birthdate
+     *                                                                                    keys, and the farmers the upload matched
+     */
     private function listed(ImportBatch $batch): array
     {
-        $rsbsa = $people = [];
+        $rsbsa = $people = $farmers = [];
         // An RSBSA No. on the list counts even on a row the import itself left out (say, the name differs from AGAPAY's).
-        $batch->rows()->select(['id', 'status', 'data'])->lazyById()
-            ->each(function (ImportRow $row) use (&$rsbsa, &$people) {
+        $batch->rows()->select(['id', 'status', 'data', 'beneficiary_id'])->lazyById()
+            ->each(function (ImportRow $row) use (&$rsbsa, &$people, &$farmers) {
                 $data = $row->data ?? [];
                 if ($number = self::number($data['rsbsa_number'] ?? null)) {
                     $rsbsa[$number] = true;
@@ -101,20 +104,26 @@ class MasterlistCheck
                 if ($row->status === ImportRow::UNREADABLE) {
                     return;
                 }
+                // The farmer the import itself matched (a farmer OMAG added, found on DA's Final List by name).
+                foreach ([$data['matched_id'] ?? null, $data['beneficiary_id'] ?? null, $row->beneficiary_id] as $id) {
+                    if ($id) {
+                        $farmers[(int) $id] = true;
+                    }
+                }
                 foreach (self::person($data['first_name'] ?? null, $data['middle_name'] ?? null, $data['last_name'] ?? null, $data['birthdate'] ?? null) as $key) {
                     $people[$key] = true;
                 }
             });
 
-        return [$rsbsa, $people];
+        return [$rsbsa, $people, $farmers];
     }
 
-    private function onList(Beneficiary $farmer, array $rsbsa, array $people): bool
+    private function onList(Beneficiary $farmer, array $rsbsa, array $people, array $farmers): bool
     {
         $number = self::number($farmer->rsbsa_number);
         $keys = self::person($farmer->first_name, $farmer->middle_name, $farmer->last_name, $farmer->birthdate?->toDateString());
 
-        return ($number && isset($rsbsa[$number])) || array_intersect_key(array_flip($keys), $people) !== [];
+        return isset($farmers[$farmer->id]) || ($number && isset($rsbsa[$number])) || array_intersect_key(array_flip($keys), $people) !== [];
     }
 
     private static function number(?string $rsbsa): ?string
