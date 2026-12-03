@@ -60,7 +60,7 @@ final class AssistanceRequestStats
             if ($byCrisis) {
                 $reports = $reports->whereIn('disaster_id', $group->pluck('disaster_id')->filter()->unique());
             }
-            $top = $group->countBy(fn ($r) => $r->intervention->name)->sortDesc();
+            $top = $group->countBy(fn ($r) => $r->itemName())->sortDesc();
 
             return [
                 'name' => $name,

@@ -203,3 +203,28 @@ it('keeps at least one photo when editing', function () {
 it('says on the form that a photo is required', function () {
     $this->actingAs($this->encoder)->get('/damage-reports/create')->assertSee('At least 1 and up to 10 JPG or PNG photos');
 });
+
+it('takes the crisis typed, using the crisis already in AGAPAY or adding a new one (group, Dec 3)', function () {
+    $this->actingAs($this->encoder)->get('/damage-reports/create')->assertOk()
+        ->assertSee('name="crisis" list="crisis-options"', false)->assertSee('<option value="Southwest Monsoon Flooding"></option>', false)
+        ->assertDontSee('<select name="disaster_id"', false);
+    $before = Disaster::count();
+
+    // The same crisis, typed in other case and spacing.
+    $this->actingAs($this->encoder)->post('/damage-reports', damageInput(['disaster_id' => null, 'crisis' => '  southwest   MONSOON flooding ']))
+        ->assertSessionHasNoErrors();
+    expect(DamageReport::latest('id')->first()->disaster->name)->toBe('Southwest Monsoon Flooding')->and(Disaster::count())->toBe($before);
+
+    // A failed report adds no crisis.
+    $this->actingAs($this->encoder)->post('/damage-reports', damageInput(['disaster_id' => null, 'crisis' => 'Pest outbreak 2026', 'crop_id' => '']))
+        ->assertSessionHasErrors('crop_id');
+    expect(Disaster::where('name', 'Pest outbreak 2026')->exists())->toBeFalse();
+
+    $this->actingAs($this->encoder)->post('/damage-reports', damageInput(['disaster_id' => null, 'crisis' => 'Pest outbreak 2026']))
+        ->assertSessionHasNoErrors();
+    $new = Disaster::where('name', 'Pest outbreak 2026')->sole();
+    expect(DamageReport::latest('id')->first()->disaster_id)->toBe($new->id)->and($new->occurred_on->isToday())->toBeTrue();
+
+    $this->actingAs($this->encoder)->post('/damage-reports', damageInput(['disaster_id' => null, 'crisis' => '']))
+        ->assertSessionHasErrors(['disaster_id' => 'Type the crisis, e.g. Typhoon Kristine.']);
+});

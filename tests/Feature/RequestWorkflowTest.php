@@ -16,10 +16,9 @@ beforeEach(function () {
     $this->as = fn (string $username) => $this->actingAs(User::where('username', $username)->sole());
     $this->user = fn (string $username) => User::where('username', $username)->sole();
     $this->file = function (string $source, string $program, string $first = 'Ana', string $last = 'Dela Cruz'): AssistanceRequest {
-        ($this->as)('Encoder_03')->post('/assistance-requests', [
-            'beneficiary_id' => Beneficiary::where(['first_name' => $first, 'last_name' => $last])->value('id'),
-            'source' => $source, 'intervention_id' => program($source, $program)->id, 'quantity' => '2', 'reason' => 'Planting season',
-        ])->assertSessionHasNoErrors();
+        ($this->as)('Encoder_03')->post('/assistance-requests', requestPayload(
+            Beneficiary::where(['first_name' => $first, 'last_name' => $last])->value('id'), $program, '2', 'Planting season',
+        ))->assertSessionHasNoErrors();
 
         return AssistanceRequest::latest('id')->firstOrFail();
     };
@@ -81,7 +80,7 @@ it('asks LGU first for a program both offices have, then DA for the same program
 
 it('sends a program only DA has from OMAG straight to DA, who decides', function () {
     $request = ($this->file)('da', 'Certified Rice Seeds', 'Juan', 'Dela Cruz');
-    ($this->as)('Agritech_02')->get(route('assistance-requests.show', $request))->assertSee('Only DA has this program')->assertSee('Send to DA');
+    ($this->as)('Agritech_02')->get(route('assistance-requests.show', $request))->assertSee('a DA program goes to DA')->assertSee('Send to DA');
     ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request));
     expect($request->fresh()->status)->toBe('with_da')
         ->and(($this->user)('DA_01')->unreadNotifications->first()->data['body'])->toBe('Checked by OMAG and sent to DA (only DA has it). It is your turn.')
@@ -136,22 +135,17 @@ it('keeps messages on the request and tells the other offices on its way', funct
     expect(($this->user)('Agritech_02')->unreadNotifications()->where('data->url', route('assistance-requests.show', $request))->count())->toBe(0);
 });
 
-it('lets a barangay ask for any program by name only, with no DA or LGU to choose', function () {
-    ($this->as)('Brgy_Samoki_01')->get('/assistance-requests/create')->assertOk()
-        ->assertSee('Select what the farmer needs')->assertDontSee('DA / LGU')->assertDontSee('DA - Department of Agriculture');
-    expect(substr_count(($this->as)('Brgy_Samoki_01')->get('/assistance-requests/create')->getContent(), '>Complete Fertilizer</option>'))->toBe(1);
+it('lets a barangay type what the farmer asks for, with no DA or LGU to choose', function () {
+    $form = ($this->as)('Brgy_Samoki_01')->get('/assistance-requests/create')->assertOk()
+        ->assertSee('Intervention asked for')->assertDontSee('DA / LGU')->assertDontSee('DA - Department of Agriculture');
+    // A program both offices have is suggested once (OMAG asks LGU first).
+    expect(substr_count($form->getContent(), '<option value="Complete Fertilizer">'))->toBe(1);
 
-    ($this->as)('Brgy_Samoki_01')->post('/assistance-requests', [
-        'beneficiary_id' => Beneficiary::where('barangay_id', ($this->user)('Brgy_Samoki_01')->barangay_id)->value('id'),
-        'intervention_id' => program('da', 'Certified Rice Seeds')->id,
-    ])->assertSessionHasNoErrors();
+    ($this->as)('Brgy_Samoki_01')->post('/assistance-requests', requestPayload(
+        Beneficiary::where('barangay_id', ($this->user)('Brgy_Samoki_01')->barangay_id)->value('id'), 'Certified Rice Seeds',
+    ))->assertSessionHasNoErrors();
     $request = AssistanceRequest::latest('id')->firstOrFail();
-    expect($request->status)->toBe('pending');
-
-    // A program LGU also has must be asked of LGU first: the DA copy cannot be picked directly.
-    ($this->as)('Brgy_Samoki_01')->post('/assistance-requests', [
-        'beneficiary_id' => $request->beneficiary_id, 'intervention_id' => program('da', 'Complete Fertilizer')->id,
-    ])->assertSessionHasErrors(['intervention_id' => 'Choose what the farmer is asking for.']);
+    expect($request->status)->toBe('pending')->and($request->intervention_id)->toBe(program('da', 'Certified Rice Seeds')->id);
 
     ($this->as)('Agritech_02')->get('/requests')->assertSee('Certified Rice Seeds')->assertDontSee('DA - Certified Rice Seeds');
     expect(class_exists(WorkflowNotification::class))->toBeTrue();

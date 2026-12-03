@@ -52,8 +52,8 @@ class DemoProcessCommand extends Command
         }
 
         $open = AssistanceRequest::with('intervention')->where('status', AssistanceRequest::PENDING)->oldest('id')->get();
-        $lguRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_LGU)->values();
-        $daRequests = $open->filter(fn ($r) => $r->intervention->source === Intervention::SOURCE_DA)->values();
+        $lguRequests = $open->filter(fn ($r) => $r->intervention?->source === Intervention::SOURCE_LGU)->values();
+        $daRequests = $open->filter(fn ($r) => $r->intervention?->source === Intervention::SOURCE_DA)->values();
         $this->attempt(fn () => $requests->forward($lguRequests[0], $omag, null, 'Farmer is in the masterlist.'));      // now with LGU
         $this->attempt(fn () => $requests->forward($daRequests[0], $omag, null, 'Damage photos attached.'));          // only DA has it: with DA
         if (isset($lguRequests[1])) {

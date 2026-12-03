@@ -22,9 +22,7 @@ it('opens the quarter\'s claiming cycle itself when LGU approves before OMAG has
         ->post('/beneficiaries', validRegistration(['first_name' => 'Carmen', 'last_name' => 'Ayang-ang', 'barangay_id' => brgy('Samoki')]))
         ->assertSessionHasNoErrors();
     $farmer = Beneficiary::sole();
-    $this->post('/assistance-requests', [
-        'beneficiary_id' => $farmer->id, 'intervention_id' => program('lgu', 'Complete Fertilizer')->id, 'quantity' => '5', 'reason' => 'drought',
-    ])->assertSessionHasNoErrors();
+    $this->post('/assistance-requests', requestPayload($farmer->id, 'Complete Fertilizer', '5', 'drought'))->assertSessionHasNoErrors();
     $request = AssistanceRequest::sole();
     $this->actingAs(User::where('username', 'Agritech_02')->sole())->post(route('assistance-requests.forward', $request))->assertSessionHasNoErrors();
 

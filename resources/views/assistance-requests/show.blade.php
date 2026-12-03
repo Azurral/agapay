@@ -17,7 +17,7 @@
     @endif
 
     {{-- Where the request is between offices (panel, Dec 4). --}}
-    <x-ui.card title="{{ $item->beneficiary->fullName() }} · {{ $item->intervention->name }}">
+    <x-ui.card title="{{ $item->beneficiary->fullName() }} · {{ $item->itemName() }}">
         <x-slot:actions>
             <a href="{{ route('assistance-requests.index') }}" class="text-[13px] font-bold text-brand hover:underline">&lsaquo; All requests</a>
         </x-slot:actions>
@@ -36,10 +36,16 @@
             <dl class="mt-[12px] grid grid-cols-[160px_1fr] gap-y-[6px] text-[14px]">
                 <dt class="text-muted">Farmer</dt><dd class="font-bold"><a href="{{ route('beneficiaries.show', $item->beneficiary) }}" class="hover:text-brand hover:underline">{{ $item->beneficiary->fullName() }}</a> &middot; {{ $item->beneficiary->rsbsaDisplay() }}</dd>
                 <dt class="text-muted">Barangay</dt><dd class="font-bold">{{ $item->beneficiary->barangay?->name }}</dd>
-                <dt class="text-muted">Program</dt><dd class="font-bold">{{ $item->intervention->name }}</dd>
+                <dt class="text-muted">Asked for</dt><dd class="font-bold">{{ $item->requested_item ?? $item->itemName() }}</dd>
+                <dt class="text-muted">Program</dt><dd class="font-bold">{{ $item->intervention?->sourcedName() ?? 'Named by OMAG when it sends the request on' }}</dd>
+                @if ($item->organization)
+                    <dt class="text-muted">Organization</dt><dd class="font-bold">{{ $item->organization }}</dd>
+                @endif
                 <dt class="text-muted">Quantity</dt><dd class="font-bold">{{ $item->quantity === null ? '—' : rtrim(rtrim((string) $item->quantity, '0'), '.') }}</dd>
-                <dt class="text-muted">Crisis</dt><dd class="font-bold">{{ $item->disaster?->auditRecordLabel() ?? '—' }}</dd>
-                <dt class="text-muted">Crop</dt><dd class="font-bold">{{ $item->crop?->name ?? "Farmer's usual crop" }}</dd>
+                @if ($item->disaster)
+                    {{-- Requests filed before Dec 3 named a crisis. --}}
+                    <dt class="text-muted">Crisis</dt><dd class="font-bold">{{ $item->disaster->auditRecordLabel() }}</dd>
+                @endif
                 <dt class="text-muted">Reason</dt><dd class="font-bold">{{ $item->reason ?? '—' }}</dd>
                 <dt class="text-muted">Filed</dt><dd class="font-bold">{{ $item->created_at->format('M j, Y g:i A') }}</dd>
                 @if ($item->record)
@@ -47,11 +53,11 @@
                 @endif
             </dl>
             @if ($item->photos->isNotEmpty())
-                <p class="mt-[14px] text-[13px] font-bold">Damage photos</p>
+                <p class="mt-[14px] text-[13px] font-bold">Proof photos</p>
                 <div class="mt-[6px] flex flex-wrap gap-[8px]">
                     @foreach ($item->photos as $photo)
                         <a href="{{ route('assistance-requests.photo', [$item, $photo]) }}" target="_blank" rel="noopener" class="text-[12px]">
-                            <img src="{{ route('assistance-requests.photo', [$item, $photo]) }}" alt="Damage photo {{ $loop->iteration }}" class="h-[90px] w-[130px] rounded-[10px] border border-black/10 object-cover">
+                            <img src="{{ route('assistance-requests.photo', [$item, $photo]) }}" alt="Proof photo {{ $loop->iteration }}" class="h-[90px] w-[130px] rounded-[10px] border border-black/10 object-cover">
                             <span class="block text-muted">{{ $photo->taken_at?->format('M j, Y g:i A') ?? 'no date' }}{{ $photo->distance_m !== null ? ' · '.$photo->distance_m.' m from farm' : '' }}</span>
                         </a>
                     @endforeach
@@ -65,11 +71,26 @@
                 @if (! $myTurn)
                     <p class="text-arrow">{{ $waitingFor ? "This request is waiting for {$waitingFor}." : 'Nothing more to do on this request.' }}</p>
                 @elseif ($status === AssistanceRequest::PENDING)
-                    <p>Check the request, then send it on.{{ $item->intervention->source === 'lgu' ? ' LGU is asked first; if it does not have it, the request comes back to you to ask DA.' : ' Only DA has this program, so it goes straight to DA.' }}</p>
-                    <form method="POST" action="{{ route('assistance-requests.forward', $item) }}" class="flex gap-[8px]">
+                    {{-- Group, Dec 3: the farmers typed what they need; OMAG names the program, which says whether LGU or DA gives it. --}}
+                    @php($sources = $programs->pluck('source', 'id'))
+                    <p>Check the request and choose the program for "{{ $item->requested_item ?? $item->itemName() }}". An LGU program goes to LGU (if it does not have it, the request comes back to you to ask DA); a DA program goes to DA.</p>
+                    <form method="POST" action="{{ route('assistance-requests.forward', $item) }}" class="flex flex-col gap-[8px]"
+                          x-data="{ program: @js((string) old('intervention_id', $item->intervention_id ?? '')), sources: @js($sources) }">
                         @csrf
-                        <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
-                        <button type="submit" class="{{ $primary }}">Send to {{ $item->intervention->source === 'lgu' ? 'LGU' : 'DA' }}</button>
+                        <select name="intervention_id" x-model="program" required class="{{ $input }} cursor-pointer" aria-label="Program to ask for">
+                            <option value="">Choose the program</option>
+                            @foreach ($programs->groupBy('source') as $source => $group)
+                                <optgroup label="{{ $source === 'lgu' ? 'LGU programs' : 'DA programs' }}">
+                                    @foreach ($group as $program)
+                                        <option value="{{ $program->id }}">{{ $program->name }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        <div class="flex gap-[8px]">
+                            <input name="note" maxlength="500" placeholder="Note (optional)" class="{{ $input }}">
+                            <button type="submit" class="{{ $primary }}" :disabled="program === ''" x-text="sources[program] === 'da' ? 'Send to DA' : (sources[program] === 'lgu' ? 'Send to LGU' : 'Send to LGU or DA')">Send to {{ $item->intervention?->source === 'da' ? 'DA' : 'LGU' }}</button>
+                        </div>
                     </form>
                     <form method="POST" action="{{ route('assistance-requests.decline', $item) }}" class="flex gap-[8px]">
                         @csrf
@@ -77,7 +98,7 @@
                         <button type="submit" class="{{ $secondary }}">Decline</button>
                     </form>
                 @elseif ($status === AssistanceRequest::NOT_AVAILABLE)
-                    @php($sameAtDa = $daPrograms->first(fn ($p) => mb_strtolower($p->name) === mb_strtolower($item->intervention->name)))
+                    @php($sameAtDa = $daPrograms->first(fn ($p) => mb_strtolower($p->name) === mb_strtolower($item->itemName())))
                     <p>LGU does not have it. Ask DA for it; DA approves or denies.</p>
                     <form method="POST" action="{{ route('assistance-requests.forward', $item) }}" class="flex flex-col gap-[8px]">
                         @csrf

@@ -15,10 +15,9 @@ beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
     $this->as = fn (string $username) => $this->actingAs(User::where('username', $username)->sole());
     $this->atDa = function (string $first, string $last): AssistanceRequest {
-        ($this->as)('Encoder_03')->post('/assistance-requests', [
-            'beneficiary_id' => Beneficiary::where(['first_name' => $first, 'last_name' => $last])->value('id'),
-            'intervention_id' => program('da', 'Certified Rice Seeds')->id, 'quantity' => '1', 'reason' => 'Planting season',
-        ])->assertSessionHasNoErrors();
+        ($this->as)('Encoder_03')->post('/assistance-requests', requestPayload(
+            Beneficiary::where(['first_name' => $first, 'last_name' => $last])->value('id'), 'Certified Rice Seeds', '1', 'Planting season',
+        ))->assertSessionHasNoErrors();
         $request = AssistanceRequest::latest('id')->firstOrFail();
         ($this->as)('Agritech_02')->post(route('assistance-requests.forward', $request))->assertSessionHasNoErrors();
         expect($request->fresh()->status)->toBe(AssistanceRequest::WITH_DA);

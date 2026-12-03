@@ -8,6 +8,17 @@ test.use({ video: 'on' });
 
 const PASSWORD = process.env.AGAPAY_SEED_PASSWORD ?? 'Agapay@2026';
 const scratch = mkdtempSync(join(tmpdir(), 'agapay-process-'));
+const PROOF_PHOTO = join(import.meta.dirname, 'fixtures', 'field-gps.jpg');
+
+/** New Request (group, Dec 3): the farmer, what they ask for typed as they say it, and a photo showing the need. */
+async function fileRequest(page, farmer, item, reason = '') {
+    await page.goto('/assistance-requests/create');
+    await pickFarmer(page, farmer);
+    await page.fill('[name=requested_item]', item);
+    if (reason) await page.fill('[name=reason]', reason);
+    await page.setInputFiles('input[name="photos[]"]', PROOF_PHOTO);
+    await page.getByRole('button', { name: 'File Request' }).click();
+}
 
 async function login(page, username) {
     await page.waitForLoadState('networkidle');
@@ -60,10 +71,7 @@ test('a request only DA has goes OMAG → DA, then its receipt goes OMAG → APC
     await login(page, 'Encoder_03');
     await page.goto('/assistance-requests/create');
     await expect(page.locator('[name=source]')).toHaveCount(0);
-    await pickFarmer(page, 'Rosa Mendez');
-    await page.selectOption('[name=intervention_id]', { label: 'Certified Rice Seeds' });
-    await page.fill('[name=reason]', 'Planting season');
-    await page.getByRole('button', { name: 'File Request' }).click();
+    await fileRequest(page, 'Rosa Mendez', 'Certified Rice Seeds', 'Planting season');
     await expect(page.getByText('Request filed for Rosa Mendez. OMAG checks it next.')).toBeVisible();
 
     // OMAG checks it; only DA has this program, so it goes straight to DA.
@@ -71,7 +79,7 @@ test('a request only DA has goes OMAG → DA, then its receipt goes OMAG → APC
     await page.goto('/requests');   // "Waiting for my office" (the sample data gives OMAG more than the To do list shows)
     await page.locator('div.grid').filter({ hasText: 'Rosa Mendez' }).filter({ hasText: 'Certified Rice Seeds' }).first().getByRole('link', { name: /Open/ }).click();
     await expect(page.locator('[aria-current=step]')).toContainText('OMAG checks');
-    await expect(page.getByText('Only DA has this program')).toBeVisible();
+    await expect(page.getByLabel('Program to ask for')).toHaveValue(/\d+/);   // the typed name matched DA's program
     await page.fill('[name=body]', 'RSBSA No. checked against the provincial list.');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await page.getByRole('button', { name: 'Send to DA' }).click();
@@ -130,10 +138,7 @@ test('an LGU request goes OMAG → LGU, which approves it', async ({ page }) => 
 test('LGU is asked first; when it has none, OMAG asks DA for the same program', async ({ page }) => {
     // The barangay files for its own farmer, naming only what they need.
     await login(page, 'Brgy_Samoki_01');
-    await page.goto('/assistance-requests/create');
-    await pickFarmer(page, 'Maria Santos');
-    await page.selectOption('[name=intervention_id]', { label: 'Complete Fertilizer' });
-    await page.getByRole('button', { name: 'File Request' }).click();
+    await fileRequest(page, 'Maria Santos', 'Complete Fertilizer');
     await expect(page.getByText('Request filed for Maria Santos. OMAG checks it next.')).toBeVisible();
 
     await login(page, 'Agritech_02');

@@ -70,13 +70,7 @@
                         @foreach (FarmerNeed::SOURCES as $value => $text)<option value="{{ $value }}" @selected(old('source', 'survey') === $value)>{{ $text }}</option>@endforeach
                     </select>
                 </label>
-                <label>Program needed
-                    <select name="intervention_id" class="{{ $input }}">
-                        <option value="">Other (write it)</option>
-                        @foreach ($interventions as $program)<option value="{{ $program->id }}" @selected((string) old('intervention_id') === (string) $program->id)>{{ $program->sourcedName() }}</option>@endforeach
-                    </select>
-                </label>
-                <label>Or what they need<input name="need" value="{{ old('need') }}" maxlength="255" placeholder="e.g. Hand tractor, irrigation" class="{{ $input }}"></label>
+                <label class="col-span-2">What they need<input name="need" value="{{ old('need') }}" maxlength="255" required placeholder="e.g. Hand tractor, irrigation, rice seeds" class="{{ $input }}"></label>
                 <label>Quantity<input name="quantity" type="number" step="0.01" min="0" value="{{ old('quantity') }}" placeholder="e.g. 20" class="{{ $input }}"></label>
                 <label>Crop
                     <select name="crop" class="{{ $input }}"><option value="">—</option>@foreach ($crops as $crop)<option @selected(old('crop') === $crop)>{{ $crop }}</option>@endforeach</select>

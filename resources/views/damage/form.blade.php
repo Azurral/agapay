@@ -79,15 +79,16 @@
 
             <div class="mt-[33px] grid grid-cols-2 gap-x-[12px] gap-y-[12px]">
                 <div>
-                    <label @class([$box, $border('disaster_id')])>
+                    {{-- Group, Dec 3: the crisis is typed; a crisis already in AGAPAY is suggested, a new one is added. --}}
+                    <label @class([$box, $border('disaster_id', 'crisis')])>
                         <span class="shrink-0">Crisis:</span>
-                        <select name="disaster_id" required class="{{ $control }} cursor-pointer">
-                            @foreach ($disasters as $disaster)
-                                <option value="{{ $disaster->id }}" @selected((string) $value('disaster_id', $disasters->first()?->id) === (string) $disaster->id)>{{ $disaster->name }}</option>
-                            @endforeach
-                        </select>
+                        <input name="crisis" list="crisis-options" required maxlength="100" autocomplete="off" placeholder="e.g. Typhoon Kristine"
+                               value="{{ $old('crisis', $report?->disaster?->name ?? '') }}" class="{{ $control }}">
                     </label>
-                    @if ($fieldError('disaster_id'))<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $fieldError('disaster_id') }}</p>@endif
+                    <datalist id="crisis-options">
+                        @foreach ($disasters as $disaster)<option value="{{ $disaster->name }}"></option>@endforeach
+                    </datalist>
+                    @if ($fieldError('disaster_id') || $fieldError('crisis'))<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $fieldError('disaster_id') ?: $fieldError('crisis') }}</p>@endif
                 </div>
                 <div>
                     <label @class([$box, $border('barangay_id')])>

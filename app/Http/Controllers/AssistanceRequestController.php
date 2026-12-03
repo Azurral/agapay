@@ -6,9 +6,8 @@ use App\Exports\AssistanceRequestExport;
 use App\Http\Requests\AssistanceRequestRequest;
 use App\Models\AssistanceRequest;
 use App\Models\AssistanceRequestPhoto;
-use App\Models\Crop;
+use App\Models\Barangay;
 use App\Models\DamagePhoto;
-use App\Models\Disaster;
 use App\Models\Intervention;
 use App\Services\AssistanceRequestService;
 use App\Services\RequestWorkflow;
@@ -27,10 +26,12 @@ class AssistanceRequestController extends Controller
 
     public function create(Request $request): View
     {
+        $scope = $request->user()->barangayScope();
+
         return view('assistance-requests.create', [
-            'interventions' => Intervention::requestable(),
-            'disasters' => Disaster::orderByDesc('occurred_on')->orderByDesc('id')->get(['id', 'name']),
-            'crops' => Crop::orderBy('name')->get(['id', 'name']),
+            // Suggestions while typing what is asked for; any other words are accepted too (group, Dec 3).
+            'suggestions' => Intervention::requestable()->pluck('name'),
+            'barangays' => Barangay::when($scope, fn ($q) => $q->whereKey($scope))->orderBy('name')->pluck('name', 'id'),
             'recent' => AssistanceRequest::with(['beneficiary', 'intervention', 'record'])
                 ->where('created_by', $request->user()->id)->latest()->latest('id')->limit(8)->get(),
         ]);
@@ -38,11 +39,13 @@ class AssistanceRequestController extends Controller
 
     public function store(AssistanceRequestRequest $request): RedirectResponse
     {
-        $filed = $this->requests->file($request->safe()->except(['photos']), $request->user(), $request->filled('disaster_id') ? $request->photoUploads() : []);
-        // The first step of its way between offices: OMAG is told to check it.
-        app(RequestWorkflow::class)->filed($filed, $request->user());
+        $filed = $this->requests->file($request->safe()->except(['photos', 'consent']), $request->user(), $request->photoUploads());
+        // The first step of each request's way between offices: OMAG is told to check it.
+        $filed->each(fn (AssistanceRequest $one) => app(RequestWorkflow::class)->filed($one, $request->user()));
 
-        return redirect()->route('assistance-requests.create')->with('status', "Request filed for {$filed->beneficiary->fullName()}. OMAG checks it next.");
+        return redirect()->route('assistance-requests.create')->with('status', $filed->count() === 1
+            ? "Request filed for {$filed->first()->beneficiary->fullName()}. OMAG checks it next."
+            : "{$filed->count()} requests filed for {$request->validated('requested_item')}. OMAG checks them next.");
     }
 
     /** A photo of the damage on a request, from the private disk (signed-in users who can see requests only). */

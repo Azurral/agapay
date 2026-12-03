@@ -46,6 +46,20 @@ function allowAddingRecords(string $role = Role::ENCODER): void
     Role::where('slug', $role)->sole()->permissions()->syncWithoutDetaching($permissions);
 }
 
+/**
+ * A New Request post (group, Dec 3): the intervention typed as the farmers say it, for one farmer, with a proof photo.
+ * A typed name that matches a program the farmers may ask for is linked to it at once.
+ */
+function requestPayload(?int $beneficiaryId, string $item, ?string $quantity = null, ?string $reason = null): array
+{
+    return [
+        'requested_item' => $item,
+        'reason' => $reason,
+        'farmers' => [['beneficiary_id' => $beneficiaryId, 'quantity' => $quantity]],
+        'photos' => [UploadedFile::fake()->image('proof.jpg', 640, 480)],
+    ];
+}
+
 /** Id of a seeded barangay by name (BarangaySeeder must have run). */
 function brgy(string $name): int
 {

@@ -95,6 +95,9 @@ class Beneficiary extends Model
 
     public const SOURCE_IMPORT = 'excel_import';
 
+    /** A farmer not in AGAPAY who asked for an intervention (group, Dec 3: any farmer may ask), typed in on the request. */
+    public const SOURCE_REQUEST = 'request';
+
     protected string $auditSubject = 'Beneficiary Profile';
 
     /** Bookkeeping changes that are not user edits. */

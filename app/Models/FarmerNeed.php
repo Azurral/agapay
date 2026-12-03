@@ -42,6 +42,12 @@ class FarmerNeed extends Model
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    /** What the farmers need: the typed need, or the program an entry from before Dec 3 named ("DA - …" with $source). */
+    public function label(bool $source = true): string
+    {
+        return ($source ? $this->intervention?->sourcedName() : $this->intervention?->name) ?? (string) $this->need;
+    }
+
     public function auditRecordLabel(): string
     {
         return "{$this->need} · {$this->barangay?->name} ({$this->year})";

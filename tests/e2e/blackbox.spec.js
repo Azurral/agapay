@@ -349,7 +349,8 @@ test('BB-26 LGU intervention: farmer without an RSBSA No.', async ({ page }) => 
     await login(page, 'Encoder_03');
     await page.goto('/assistance-requests/create');
     await pickFarmer(page, 'Joy Kiwang');
-    await page.selectOption('[name=intervention_id]', { label: 'Municipal Cash Subsidy' });
+    await page.fill('[name=requested_item]', 'Municipal Cash Subsidy');   // typed as the farmer says it (group, Dec 3)
+    await page.setInputFiles('input[name="photos[]"]', FIELD_PHOTO);
     await page.getByRole('button', { name: 'File Request' }).click();
     actual(`Filed; message "${await shown(page, 'Request filed for Joy Kiwang. OMAG checks it next.')}".`);
 });
@@ -423,8 +424,8 @@ test('BB-31 Crisis: add a crisis', async ({ page }) => {
     await page.locator('[role=dialog][aria-label="Add Crisis"]').getByRole('button', { name: 'Add Crisis' }).click();
     const message = await shown(page, 'Typhoon Kristine added.');
     await page.goto('/damage-reports/create');
-    await expect(page.locator('[name=disaster_id] option', { hasText: 'Typhoon Kristine' })).toHaveCount(1);
-    actual(`Message "${message}"; Typhoon Kristine is listed on the damage form.`);
+    await expect(page.locator('#crisis-options option[value="Typhoon Kristine"]')).toHaveCount(1);
+    actual(`Message "${message}"; Typhoon Kristine is suggested on the damage form.`);
 });
 
 test('BB-32 Crisis: file a damage report (loss computed)', async ({ page }) => {
@@ -432,7 +433,7 @@ test('BB-32 Crisis: file a damage report (loss computed)', async ({ page }) => {
     const photo = FIELD_PHOTO;   // taken at the farm: its GPS is within 2 km
     await login(page, 'Encoder_03');
     await page.goto('/damage-reports/create');
-    await page.selectOption('[name=disaster_id]', { label: 'Typhoon Kristine' });
+    await page.fill('[name=crisis]', 'Typhoon Kristine');
     await pickFarmer(page, 'Bryan Fagyao');
     await page.selectOption('[name=crop_id]', { label: 'Rice' });
     await page.selectOption('[name=crop_stage]', 'vegetative');
@@ -449,7 +450,7 @@ test('BB-32 Crisis: file a damage report (loss computed)', async ({ page }) => {
 async function startDamageReport(page, farmer) {
     await login(page, 'Encoder_03');
     await page.goto('/damage-reports/create');
-    await page.selectOption('[name=disaster_id]', { label: 'Typhoon Kristine' });
+    await page.fill('[name=crisis]', 'Typhoon Kristine');
     await pickFarmer(page, farmer);
     await page.selectOption('[name=crop_id]', { label: 'Rice' });
     await page.selectOption('[name=crop_stage]', 'vegetative');

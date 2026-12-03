@@ -35,22 +35,29 @@ final class RequestWorkflow
     }
 
     /**
-     * OMAG checked the request: it goes to LGU first, or to DA when only DA has the program. When LGU did not have it,
-     * OMAG asks DA for the same program (or names another DA program).
+     * OMAG checked the request and names the program (group, Dec 3: the farmers type what they need): an LGU program
+     * sends it to LGU, a DA program to DA. When LGU did not have it, OMAG asks DA for the same program (or names
+     * another DA program).
      */
-    public function forward(AssistanceRequest $request, User $actor, ?int $daProgramId = null, ?string $note = null): AssistanceRequest
+    public function forward(AssistanceRequest $request, User $actor, ?int $programId = null, ?string $note = null): AssistanceRequest
     {
-        return $this->step($request, $actor, function (AssistanceRequest $request) use ($daProgramId, $note) {
+        return $this->step($request, $actor, function (AssistanceRequest $request) use ($programId, $note) {
             $lguLacked = $request->status === AssistanceRequest::NOT_AVAILABLE;
             if ($lguLacked) {
                 $da = Intervention::active()->where('source', Intervention::SOURCE_DA);
-                $program = $daProgramId ? $da->find($daProgramId) : $da->whereRaw('LOWER(name) = ?', [mb_strtolower($request->intervention->name)])->first();
+                $program = $programId ? $da->find($programId) : $da->whereRaw('LOWER(name) = ?', [mb_strtolower($request->itemName())])->first();
                 if ($program === null) {
                     throw ValidationException::withMessages(['intervention_id' => 'DA has no program by that name: choose the DA program to ask for, or decline.']);
                 }
-                $request->intervention_id = $program->id;
+            } else {
+                $program = $programId ? Intervention::active()->find($programId) : $request->intervention;
+                if ($program === null) {
+                    throw ValidationException::withMessages(['intervention_id' => "Choose the program for \"{$request->itemName()}\" before sending it on."]);
+                }
             }
-            $toDa = $lguLacked || $request->intervention->source === Intervention::SOURCE_DA;
+            $request->intervention_id = $program->id;
+            $request->setRelation('intervention', $program);
+            $toDa = $lguLacked || $program->source === Intervention::SOURCE_DA;
             $request->status = $toDa ? AssistanceRequest::WITH_DA : AssistanceRequest::WITH_LGU;
 
             return [match (true) {

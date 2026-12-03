@@ -54,9 +54,7 @@ it('reads AGAPAY\'s own DA-format export back', function () {
 
 it('lets DA\'s Final List decide the requests waiting at DA by RSBSA No.', function () {
     $ana = Beneficiary::where(['first_name' => 'Ana', 'last_name' => 'Dela Cruz'])->sole();
-    $this->actingAs(User::where('username', 'Encoder_03')->sole())->post('/assistance-requests', [
-        'beneficiary_id' => $ana->id, 'intervention_id' => program('da', 'Certified Rice Seeds')->id, 'quantity' => '1', 'reason' => 'Planting',
-    ]);
+    $this->actingAs(User::where('username', 'Encoder_03')->sole())->post('/assistance-requests', requestPayload($ana->id, 'Certified Rice Seeds', '1', 'Planting'))->assertSessionHasNoErrors();
     $request = AssistanceRequest::latest('id')->firstOrFail();
     $this->actingAs(User::where('username', 'Agritech_02')->sole())->post(route('assistance-requests.forward', $request));
 

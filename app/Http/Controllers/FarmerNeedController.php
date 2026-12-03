@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Exports\FarmerNeedsExport;
 use App\Models\Barangay;
+use App\Models\Beneficiary;
 use App\Models\Crop;
 use App\Models\FarmerNeed;
-use App\Models\Intervention;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,16 +30,17 @@ class FarmerNeedController extends Controller
             'year' => $year,
             'years' => collect(range((int) now()->year + 1, min((int) (FarmerNeed::min('year') ?? now()->year), (int) now()->year)))->all(),
             'needs' => $needs,
-            'byNeed' => $needs->groupBy(fn (FarmerNeed $n) => $n->intervention?->sourcedName() ?? $n->need)
-                ->map(fn ($group, $need) => ['need' => $need, 'entries' => $group->count(), 'barangays' => $group->pluck('barangay_id')->unique()->count(),
+            // Typed needs (group, Dec 3) are the same need whatever their case or spacing.
+            'byNeed' => $needs->groupBy(fn (FarmerNeed $n) => mb_strtolower((string) Beneficiary::squish($n->intervention?->sourcedName() ?? $n->need)))
+                ->map(fn ($group) => ['need' => $group->sortBy('id')->first()->label(), 'entries' => $group->count(), 'barangays' => $group->pluck('barangay_id')->unique()->count(),
                     'quantity' => (float) $group->sum('quantity')])
                 ->sortByDesc('entries')->values(),
             'byBarangay' => $needs->groupBy(fn (FarmerNeed $n) => $n->barangay?->name)
                 ->map(fn ($group, $name) => ['barangay' => $name, 'entries' => $group->count(),
-                    'top' => $group->countBy(fn (FarmerNeed $n) => $n->intervention?->name ?? $n->need)->sortDesc()->keys()->first()])
+                    'top' => $group->groupBy(fn (FarmerNeed $n) => mb_strtolower((string) Beneficiary::squish($n->intervention?->name ?? $n->need)))
+                        ->sortByDesc(fn ($same) => $same->count())->first()?->sortBy('id')->first()?->label(false)])
                 ->sortByDesc('entries')->values(),
             'barangays' => Barangay::options(),
-            'interventions' => Intervention::active()->orderBy('source')->orderBy('name')->get(['id', 'source', 'name']),
             'crops' => Crop::orderBy('name')->pluck('name'),
         ]);
     }
@@ -50,8 +51,8 @@ class FarmerNeedController extends Controller
             'year' => ['required', 'integer', 'between:2020,2100'],
             'barangay_id' => ['required', 'integer', Rule::exists('barangays', 'id')],
             'beneficiary_id' => ['nullable', 'integer', Rule::exists('beneficiaries', 'id')],
-            'intervention_id' => ['nullable', 'integer', Rule::exists('interventions', 'id')],
-            'need' => ['required_without:intervention_id', 'nullable', 'string', 'max:255'],
+            // Group, Dec 3: "Programs Needed" is gone; the need is written as the farmers say it.
+            'need' => ['required', 'string', 'max:255'],
             'quantity' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'crop' => ['nullable', 'string', 'max:100'],
             'source' => ['required', Rule::in(array_keys(FarmerNeed::SOURCES))],
@@ -59,11 +60,12 @@ class FarmerNeedController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ], [
             'barangay_id.*' => 'Choose the barangay.',
-            'need.required_without' => 'Choose a program or write what the farmers need.',
+            'need.required' => 'Write what the farmers need.',
+            'need.max' => 'Keep the need under 255 characters.',
             'quantity.*' => 'Enter the quantity as a number, e.g. 20.',
             'surveyed_on.*' => 'Enter the date of the survey (today or earlier).',
         ]);
-        $data['need'] = ($data['need'] ?? null) ?: Intervention::find($data['intervention_id'])?->name;
+        $data['need'] = Beneficiary::squish($data['need']);
         FarmerNeed::create([...$data, 'recorded_by' => $request->user()->id]);
 
         return redirect()->route('farmer-needs.index', ['year' => $data['year']])->with('status', "Need recorded: {$data['need']}.");

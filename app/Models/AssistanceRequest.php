@@ -13,9 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-/** A farmer asking OMAG for a program; the Administrator approves it into a program record, or denies it with a reason. */
+/**
+ * A farmer asking for an intervention, typed as they say it (group, Dec 3); OMAG names the program and sends it to LGU
+ * or DA, which approve it into a program record or deny it with a reason. Requests filed together (an organization's)
+ * share a batch.
+ */
 #[Fillable([
-    'beneficiary_id', 'intervention_id', 'disaster_id', 'crop_id', 'quantity', 'reason',
+    'beneficiary_id', 'intervention_id', 'requested_item', 'organization', 'batch', 'disaster_id', 'crop_id', 'quantity', 'reason',
     'status', 'decision_note', 'decided_by', 'decided_at', 'intervention_record_id', 'created_by',
 ])]
 class AssistanceRequest extends Model
@@ -219,8 +223,17 @@ class AssistanceRequest extends Model
         };
     }
 
+    /**
+     * What the farmer asked for: the program OMAG named, else the words typed on the request (group, Dec 3: the
+     * intervention is typed, and OMAG names the program when it sends the request on).
+     */
+    public function itemName(): string
+    {
+        return $this->intervention?->name ?? (string) $this->requested_item;
+    }
+
     public function auditRecordLabel(): string
     {
-        return $this->beneficiary?->fullName().' - '.$this->intervention?->name;
+        return $this->beneficiary?->fullName().' - '.$this->itemName();
     }
 }

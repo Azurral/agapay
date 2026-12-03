@@ -80,7 +80,7 @@
                 <span>{{ $item->created_at->format('M j, Y') }}</span>
                 <a href="{{ route('beneficiaries.show', $item->beneficiary) }}" class="truncate pr-[12px] hover:text-brand hover:underline">{{ $item->beneficiary->fullName() }}</a>
                 <span class="truncate pr-[12px]">{{ $item->beneficiary->barangay?->name }}</span>
-                <span class="truncate pr-[12px]" title="{{ $item->reason }}">{{ $item->intervention->name }}</span>
+                <span class="truncate pr-[12px]" title="{{ $item->reason }}">{{ $item->itemName() }}</span>
                 <span>{{ $item->quantity === null ? '—' : rtrim(rtrim((string) $item->quantity, '0'), '.') }}</span>
                 <span class="min-w-0 pr-[12px]">
                     <span class="block truncate">{{ $item->disaster?->name ?? '—' }}</span>

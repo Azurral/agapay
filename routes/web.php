@@ -160,6 +160,7 @@ Route::middleware(['auth', 'active', 'password.changed'])->group(function () {
         Route::get('/requests', [RequestWorkflowController::class, 'index'])->name('assistance-requests.index');
         Route::get('/assistance-requests/{assistanceRequest}', [RequestWorkflowController::class, 'show'])->name('assistance-requests.show');
     });
+    Route::post('/requests/send', [RequestWorkflowController::class, 'sendGroup'])->middleware('can:requests.forward')->name('assistance-requests.send-group');
     Route::post('/assistance-requests/{assistanceRequest}/forward', [RequestWorkflowController::class, 'forward'])->middleware('can:requests.forward')->name('assistance-requests.forward');
     Route::post('/assistance-requests/{assistanceRequest}/decline', [RequestWorkflowController::class, 'decline'])->middleware('can:requests.forward')->name('assistance-requests.decline');
     Route::post('/assistance-requests/{assistanceRequest}/lgu', [RequestWorkflowController::class, 'confirmLgu'])->middleware('can:requests.confirm_lgu')->name('assistance-requests.lgu');

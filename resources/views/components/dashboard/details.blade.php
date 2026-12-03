@@ -168,7 +168,7 @@
                                 @if ($r->beneficiary)<a href="{{ route('beneficiaries.show', $r->beneficiary) }}" class="hover:text-brand hover:underline">{{ $r->beneficiary->fullName() }}</a>@endif
                             </td>
                             <td>{{ $r->beneficiary?->barangay?->name }}</td>
-                            <td>{{ $r->intervention ? strtoupper($r->intervention->source).' - '.$r->intervention->name : '' }}</td>
+                            <td>{{ $r->intervention ? strtoupper($r->intervention->source).' - '.$r->intervention->name : $r->requested_item }}</td>
                             <td>{{ $r->disaster?->name ?? '–' }}</td><td>{{ $r->crop?->name ?? '–' }}</td>
                             <td class="max-w-[280px] truncate" title="{{ $r->reason }}">{{ $r->reason ?? '–' }}</td>
                             <td class="tabular-nums">{{ $r->created_at?->format('M j, Y') }}</td>

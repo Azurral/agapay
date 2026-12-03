@@ -14,7 +14,6 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
-use Tests\Support\GpsJpeg;
 
 beforeEach(function () {
     $this->seed(DatabaseSeeder::class);
@@ -29,36 +28,30 @@ function farmer(string $first, string $last): Beneficiary
     return Beneficiary::where(['first_name' => $first, 'last_name' => $last])->sole();
 }
 
-/** A phone photo taken at the farmer's farm (GPS on), at the given time. */
-function farmPhoto(Beneficiary $farmer, ?string $takenAt = '2026-07-21 09:00:00', float $north = 0.0, string $name = 'damage.jpg'): UploadedFile
+/** A photo showing why the farmers need it (group, Dec 3: every request carries proof). */
+function proofPhoto(string $name = 'field.jpg'): UploadedFile
 {
-    return UploadedFile::fake()->createWithContent($name, GpsJpeg::bytes((float) $farmer->farm_latitude + $north, (float) $farmer->farm_longitude, takenAt: $takenAt));
+    return UploadedFile::fake()->image($name, 640, 480);
 }
 
-/** A request after Typhoon Cristina; a crisis request carries a photo taken at the farm unless the test gives its own. */
-function requestInput(array $overrides = []): array
+/** A request for Ana Dela Cruz, typed as the farmers say it, with a proof photo. */
+function requestInput(array $overrides = [], array $farmer = []): array
 {
-    $input = [
-        'beneficiary_id' => farmer('Ana', 'Dela Cruz')->id,
-        'intervention_id' => program('lgu', 'Emergency Seedlings')->id,
-        'quantity' => '5',
-        'disaster_id' => Disaster::where('name', 'Typhoon Cristina')->value('id'),
-        'crop_id' => '',
+    return [
+        'requested_item' => 'Emergency Seedlings',
         'reason' => 'Seedbed washed out',
+        'farmers' => [['beneficiary_id' => farmer('Ana', 'Dela Cruz')->id, 'quantity' => '5', ...$farmer]],
+        'photos' => [proofPhoto()],
         ...$overrides,
     ];
-    if (! array_key_exists('photos', $overrides) && $input['disaster_id'] && ($farmer = Beneficiary::find($input['beneficiary_id']))) {
-        $input['photos'] = [farmPhoto($farmer)];
-    }
-
-    return $input;
 }
 
 it('lets encoders and agri techs file a request that OMAG checks first', function (string $username) {
     $user = User::where('username', $username)->sole();
     $this->actingAs($user)->get('/assistance-requests/create')->assertOk()
-        ->assertSeeInOrder(['New Assistance Request', 'Beneficiary:', 'Intervention:', 'Quantity', 'Crisis:', 'Crop:', 'Reason', 'File Request'])
-        ->assertDontSee('DA / LGU');
+        ->assertSeeInOrder(['New Intervention Request', 'Intervention asked for:', 'Organization', 'Reason', 'Farmers', 'Proof Photos:', 'File Request'])
+        ->assertSee('<option value="Emergency Seedlings">', false)
+        ->assertDontSee('Crisis:')->assertDontSee('DA / LGU');
 
     $this->post('/assistance-requests', requestInput())
         ->assertRedirect('/assistance-requests/create')
@@ -71,12 +64,17 @@ it('lets encoders and agri techs file a request that OMAG checks first', functio
 })->with(['Encoder_03', 'Agritech_02']);
 
 it('checks the request form', function () {
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['beneficiary_id' => '', 'intervention_id' => '', 'quantity' => 'lots']))
+    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['requested_item' => ' ', 'photos' => []], ['quantity' => 'lots']))
         ->assertSessionHasErrors([
-            'beneficiary_id' => 'Choose a beneficiary from the search results.',
-            'intervention_id' => 'Choose what the farmer is asking for.',
-            'quantity' => 'Enter the quantity as a number, e.g. 2.',
+            'requested_item' => 'Type what the farmers are asking for, e.g. Rice seeds.',
+            'farmers.0.quantity' => 'Enter the quantity as a number, e.g. 2.',
+            'photos' => 'Attach at least one photo showing why the farmers need it.',
         ]);
+    $this->post('/assistance-requests', requestInput(['farmers' => [['beneficiary_id' => '', 'quantity' => '']]]))
+        ->assertSessionHasErrors(['farmers' => 'Add at least one farmer.']);
+    // A name typed in the search but not chosen from the results is not dropped.
+    $this->post('/assistance-requests', requestInput([], ['beneficiary_id' => '', 'query' => 'Ana Dela']))
+        ->assertSessionHasErrors(['farmers.0.beneficiary_id' => 'Choose the farmer from the search results, or type them in as a new farmer.']);
 
     expect(AssistanceRequest::where('reason', 'Seedbed washed out')->exists())->toBeFalse();
 });
@@ -93,6 +91,7 @@ it('approves a request into a program record for the current cycle once it passe
     $request = AssistanceRequest::latest('id')->firstOrFail();
     $lgu = User::where('username', 'LGU_01')->sole();
 
+    expect($request->intervention_id)->toBe(program('lgu', 'Emergency Seedlings')->id);   // typed exactly as the program is named
     $this->actingAs($this->agritech)->post(route('assistance-requests.forward', $request))->assertSessionHasNoErrors();
     $this->actingAs($lgu)->post(route('assistance-requests.lgu', $request), ['available' => 1])
         ->assertSessionHas('status', 'Ana Dela Cruz - Emergency Seedlings: Approved.');
@@ -110,9 +109,7 @@ it('approves a request into a program record for the current cycle once it passe
 
 it('keeps a request with DA when the program rules refuse it', function () {
     $pedro = farmer('Pedro', 'Reyes');   // no RSBSA number
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput([
-        'beneficiary_id' => $pedro->id, 'intervention_id' => program('da', 'Certified Rice Seeds')->id,
-    ]));
+    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['requested_item' => 'Certified Rice Seeds'], ['beneficiary_id' => $pedro->id]));
     $request = AssistanceRequest::latest('id')->firstOrFail();
     $this->actingAs($this->agritech)->post(route('assistance-requests.forward', $request));
 
@@ -194,48 +191,17 @@ it('downloads the requests as Excel', function () {
     ] && $export->query()->count() === 9);
 });
 
-it('needs a photo of the damage when the request is about a crisis, and none otherwise', function () {
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['photos' => []]))
-        ->assertSessionHasErrors(['photos' => "Attach at least one photo of the damage, taken at the farm with the phone's location on."]);
-
-    $this->post('/assistance-requests', requestInput(['disaster_id' => '', 'photos' => []]))->assertSessionHasNoErrors();
-    expect(AssistanceRequest::latest('id')->first()->photos)->toHaveCount(0);
-});
-
-it("refuses a crisis photo without the phone's location or taken away from the farm", function () {
-    $ana = farmer('Ana', 'Dela Cruz');
-    $noGps = UploadedFile::fake()->createWithContent('nogps.jpg', GpsJpeg::bytes(null, null, takenAt: '2026-07-21 09:00:00'));
-
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['photos' => [$noGps]]))
-        ->assertSessionHasErrors(['photos' => "nogps.jpg has no GPS location. Take the photo with the phone's location turned on."]);
-    $this->post('/assistance-requests', requestInput(['photos' => [farmPhoto($ana, north: 0.05, name: 'far.jpg')]]))
-        ->assertSessionHasErrors('photos');
-    expect(session('errors')->getBag('default')->first('photos'))->toContain('far.jpg was taken 5.')->toContain("from Ana Dela Cruz's farm");
-});
-
-it('refuses a crisis photo with no date taken, a future date, or a date before the crisis', function (?string $takenAt, string $message) {
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['photos' => [farmPhoto(farmer('Ana', 'Dela Cruz'), $takenAt, name: 'field.jpg')]]))
-        ->assertSessionHasErrors(['photos' => $message]);
-    expect(AssistanceRequest::where('reason', 'Seedbed washed out')->exists())->toBeFalse();
-})->with([
-    'no date' => [null, "field.jpg has no date taken. Use the phone's own camera, not a screenshot or an edited copy."],
-    'future' => ['2099-01-01 08:00:00', "field.jpg is dated Jan 1, 2099, which is later than today. Check the phone's date and time."],
-    'before the crisis' => ['2026-07-01 08:00:00', 'field.jpg was taken on Jul 1, 2026, before Typhoon Cristina (Jul 20, 2026). Attach photos taken after the crisis.'],
-]);
-
-it('keeps the photos with the request, where and when each was taken, for the administrator to see', function () {
+it('keeps the proof photos with the request for the offices to see', function () {
     Storage::fake('local');
-    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['photos' => [farmPhoto(farmer('Ana', 'Dela Cruz'), '2026-07-22 10:15:00')]]))
+    $this->actingAs($this->encoder)->post('/assistance-requests', requestInput(['photos' => [proofPhoto('field.jpg'), proofPhoto('seedbed.png')]]))
         ->assertSessionHasNoErrors();
 
     $request = AssistanceRequest::latest('id')->firstOrFail();
-    $photo = $request->photos()->sole();
-    expect($photo->taken_at->format('Y-m-d H:i'))->toBe('2026-07-22 10:15')
-        ->and($photo->latitude)->not->toBeNull()
-        ->and($photo->distance_m)->toBe(0);
+    expect($request->photos)->toHaveCount(2);
+    $photo = $request->photos->first();
     Storage::disk('local')->assertExists($photo->path);
 
-    $this->actingAs($this->admin)->get('/interventions/lgu?tab=requests')->assertOk()
-        ->assertSee(route('assistance-requests.photo', [$request, $photo]), false);
+    $this->actingAs($this->admin)->get(route('assistance-requests.show', $request))->assertOk()
+        ->assertSee('Proof photos')->assertSee(route('assistance-requests.photo', [$request, $photo]), false);
     $this->get(route('assistance-requests.photo', [$request, $photo]))->assertOk();
 });

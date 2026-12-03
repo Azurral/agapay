@@ -52,9 +52,7 @@ it('knows the farmer added by hand on a list with birthdates, written another wa
 ]);
 
 it('shows the farmer added by hand as on DA\'s Final List before confirming', function () {
-    $this->actingAs(User::where('username', 'Encoder_03')->sole())->post('/assistance-requests', [
-        'beneficiary_id' => $this->mateo->id, 'intervention_id' => program('lgu', 'Emergency Seedlings')->id, 'quantity' => '1', 'reason' => 'Planting',
-    ])->assertSessionHasNoErrors();
+    $this->actingAs(User::where('username', 'Encoder_03')->sole())->post('/assistance-requests', requestPayload($this->mateo->id, 'Emergency Seedlings', '1', 'Planting'))->assertSessionHasNoErrors();
     $request = AssistanceRequest::latest('id')->firstOrFail();
     $request->forceFill(['status' => AssistanceRequest::WITH_DA])->saveQuietly();   // LGU had none; OMAG asked DA
 

@@ -12,6 +12,7 @@ use App\Support\OfficeNotifier;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,11 +33,70 @@ class RequestWorkflowController extends Controller
             ->latest()->latest('id')->get();
         $mine = $requests->filter(fn (AssistanceRequest $r) => $r->isTurnOf($user))->values();
 
+        $sends = $user->hasPermission('requests.forward');
+
         return view('assistance-requests.index', [
             'requests' => $all ? $requests : $mine,
             'mineCount' => $mine->count(),
             'all' => $all,
+            'total' => $requests->count(),
+            'overview' => $sends ? self::overview($requests) : collect(),
+            'programs' => $sends ? Intervention::active()->orderBy('source', 'desc')->orderBy('name')->get(['id', 'source', 'name']) : collect(),
         ]);
+    }
+
+    /**
+     * Group, Dec 3: before OMAG sends requests on, the total of requests and of each intervention asked for. Requests
+     * waiting for OMAG, grouped by what was typed (case and spaces ignored), most asked first.
+     *
+     * @return Collection<int, array{item: string, count: int, quantity: float, program: ?int}>
+     */
+    public static function overview(Collection $requests): Collection
+    {
+        return $requests->where('status', AssistanceRequest::PENDING)
+            ->groupBy(fn (AssistanceRequest $r) => self::key($r->itemName()))
+            ->map(fn (Collection $group) => [
+                'item' => $group->sortBy('id')->first()->itemName(),   // as the first request spelled it
+                'count' => $group->count(),
+                'quantity' => (float) $group->sum(fn ($r) => (float) $r->quantity),
+                // The program filled in when every request in the group already names the same one.
+                'program' => $group->pluck('intervention_id')->unique()->count() === 1 ? $group->first()->intervention_id : null,
+            ])
+            ->sortBy([['count', 'desc'], ['item', 'asc']])->values();
+    }
+
+    /** OMAG sends every request waiting for it that asks for the same thing to one program (LGU or DA) at once. */
+    public function sendGroup(Request $request): RedirectResponse
+    {
+        $key = self::key((string) $this->text($request, 'item'));
+        $programId = $request->integer('intervention_id') ?: null;
+        $program = $programId ? Intervention::active()->find($programId) : null;
+        if ($key === '' || $program === null) {
+            return back()->withErrors(['send' => 'Choose the program to send these requests to.'], 'workflow');
+        }
+
+        $group = AssistanceRequest::with('intervention')->where('status', AssistanceRequest::PENDING)->orderBy('id')->get()
+            ->filter(fn (AssistanceRequest $r) => self::key($r->itemName()) === $key);
+        $sent = 0;
+        $problems = [];
+        foreach ($group as $item) {
+            try {
+                $this->workflow->forward($item, $request->user(), $program->id, $this->text($request, 'note'));
+                $sent++;
+            } catch (InterventionRuleViolation|ValidationException $e) {
+                $problems[] = $item->auditRecordLabel().': '.($e instanceof ValidationException ? collect($e->errors())->flatten()->first() : $e->getMessage());
+            }
+        }
+
+        $office = $program->source === Intervention::SOURCE_DA ? 'DA' : 'LGU';
+        $redirect = back()->with('status', $sent === 0 ? 'No request was sent.' : ($sent === 1 ? "1 request sent to {$office} as {$program->name}." : "{$sent} requests sent to {$office} as {$program->name}."));
+
+        return $problems === [] ? $redirect : $redirect->withErrors(['send' => $problems], 'workflow');
+    }
+
+    private static function key(string $item): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($item)));
     }
 
     public function show(Request $request, AssistanceRequest $assistanceRequest): View
@@ -49,6 +109,7 @@ class RequestWorkflowController extends Controller
             'item' => $assistanceRequest,
             'myTurn' => $assistanceRequest->isTurnOf($request->user()),
             'daPrograms' => Intervention::active()->where('source', Intervention::SOURCE_DA)->orderBy('name')->get(['id', 'name']),
+            'programs' => Intervention::active()->orderBy('source', 'desc')->orderBy('name')->get(['id', 'source', 'name']),
         ]);
     }
 

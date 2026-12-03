@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Beneficiary;
 use App\Models\Crop;
 use App\Models\DamageReport;
+use App\Models\Disaster;
 use App\Services\DamageCalculator;
 use App\Support\FarmPhotoCheck;
 use App\Support\StagedPhotos;
@@ -21,12 +22,43 @@ class DamageReportRequest extends FormRequest
 
     public const MAX_PHOTO_KILOBYTES = 5 * 1024;
 
+    /** A crisis typed on the form that AGAPAY did not have yet, added once the report passes the checks. */
+    private ?int $typedDisasterId = null;
+
+    /** Group, Dec 3: the crisis is typed; the same name (case and spaces ignored) is the crisis already in AGAPAY. */
+    protected function prepareForValidation(): void
+    {
+        $typed = is_string($this->input('crisis')) ? Beneficiary::squish($this->input('crisis')) : null;
+        $this->merge(['crisis' => $typed]);
+        if ($typed !== null) {
+            $this->merge(['disaster_id' => Disaster::whereRaw('LOWER(name) = ?', [mb_strtolower($typed)])->value('id')]);
+        }
+    }
+
+    protected function passedValidation(): void
+    {
+        if (! $this->filled('disaster_id') && $this->input('crisis')) {
+            $this->typedDisasterId = Disaster::create(['name' => $this->input('crisis'), 'occurred_on' => today()])->id;
+        }
+    }
+
+    public function validated($key = null, $default = null)
+    {
+        $data = parent::validated();
+        if ($this->typedDisasterId !== null) {
+            $data['disaster_id'] = $this->typedDisasterId;
+        }
+
+        return data_get($data, $key, $default);
+    }
+
     public function rules(): array
     {
         $area = ['nullable', 'numeric', 'min:0', 'max:9999.99'];
 
         return [
-            'disaster_id' => ['required', 'integer', Rule::exists('disasters', 'id')],
+            'crisis' => ['nullable', 'string', 'max:100'],
+            'disaster_id' => ['required_without:crisis', 'nullable', 'integer', Rule::exists('disasters', 'id')],
             'beneficiary_id' => ['required', 'integer', Rule::exists('beneficiaries', 'id')->whereNull('deleted_at')],
             'barangay_id' => ['required', 'integer', Rule::exists('barangays', 'id')],
             'crop_id' => ['required', 'integer', Rule::exists('crops', 'id')],
@@ -52,7 +84,8 @@ class DamageReportRequest extends FormRequest
         $photo = 'Each photo must be JPG or PNG and at most '.self::photoLimitLabel().'.';
 
         return [
-            'disaster_id.*' => 'Choose a crisis.',
+            'disaster_id.*' => 'Type the crisis, e.g. Typhoon Kristine.',
+            'crisis.max' => 'Keep the crisis name under 100 characters.',
             'beneficiary_id.*' => 'Choose a farmer from the list.',
             'barangay_id.*' => 'Choose a barangay.',
             'crop_id.*' => 'Choose a crop.',
