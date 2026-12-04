@@ -113,6 +113,30 @@ html[data-palette="violet"] {
     --avatar-agritech_encoder: #2f8fff;
 }
 
+@layer base {
+    /* Every "Choose file" button: a solid button in the palette's brand colour, so it reads as clickable (group, Dec 4). */
+    input[type='file']::file-selector-button {
+        margin-right: 10px;
+        border: 0;
+        border-radius: 9999px;
+        background-color: var(--color-brand);
+        padding: 6px 14px;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 150ms;
+    }
+    input[type='file']:hover:not(:disabled)::file-selector-button,
+    input[type='file']:focus-visible::file-selector-button {
+        background-color: var(--color-brand-deep);
+    }
+    input[type='file']:disabled::file-selector-button {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
 @layer components {
     /* Figma "Group 4" grid, placed at (-278, -298) inside the content container. */
     .bg-grid {

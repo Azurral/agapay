@@ -18,7 +18,7 @@ it('builds one story-ordered menu, each role seeing the items it may open', func
         'DA Intervention', 'LGU Intervention', 'Programs', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report',
         'Available Stocks', 'Inventory', 'Download Reports', 'Export List', 'User Management', 'Audit Trail', 'How it works']],
     'agritech' => [Role::AGRITECH, ['Home', 'New Request', 'Intervention Requests', 'DA Intervention', 'LGU Intervention', 'Farmer Needs Survey', 'Claiming Calendar', 'Receipts (AR)',
-        'Crisis Reports', 'File Crisis Report', 'Available Stocks', 'Download Reports', 'How it works']],
+        'Crisis Reports', 'File Crisis Report', 'Available Stocks', 'Inventory', 'Download Reports', 'How it works']],
     'encoder' => [Role::ENCODER, ['Home', 'Beneficiary Profiles', 'Add Beneficiary', 'New Request', 'Farmer Needs Survey',
         'Claiming Calendar', 'Receipts (AR)', 'Crisis Reports', 'File Crisis Report', 'Available Stocks', 'Inventory', 'Download Reports', 'How it works']],
 ]);

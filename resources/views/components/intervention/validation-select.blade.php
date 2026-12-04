@@ -29,7 +29,7 @@
         <p class="font-bold">Proof for <span x-text="@js(InterventionRecord::VALIDATIONS)[picked]"></span></p>
         <p class="mt-[2px] text-muted">A signed barangay certification or validation sheet, as a photo or PDF.</p>
         <input type="file" name="proof" accept="image/jpeg,image/png,application/pdf" :required="picked !== current"
-               class="mt-[8px] w-full text-[12px] file:mr-[8px] file:rounded-full file:border-0 file:bg-tint file:px-[10px] file:py-[4px] file:font-bold">
+               class="mt-[8px] w-full text-[12px]">
         <div class="mt-[10px] flex gap-[8px]">
             <button type="submit" class="bg-brand-button gradient-button h-[32px] flex-1 rounded-[50px] text-[12px] font-bold text-white">{{ $direct ? 'Save' : 'Send for approval' }}</button>
             <button type="button" @click="picked = current" class="h-[32px] rounded-[50px] border border-black/15 px-[12px] text-[12px] font-bold">Cancel</button>

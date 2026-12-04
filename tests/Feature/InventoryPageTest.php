@@ -89,9 +89,11 @@ it('validates the modal fields', function (array $overrides, string $field) {
     'long notes' => [['notes' => str_repeat('a', 300)], 'notes'],
 ]);
 
-it('keeps inventory away from agri techs', function () {
-    $this->actingAs($this->agritech)->get('/inventory')->assertForbidden();
-    $this->actingAs($this->agritech)->post('/inventory/movements', movementInput())->assertForbidden();
+it('keeps inventory away from offices without it', function () {
+    // Group, Dec 4: the Agri Tech updates the inventory too (InventoryForOfficesTest); APCO does not.
+    $apco = User::where('username', 'APCO_01')->sole();
+    $this->actingAs($apco)->get('/inventory')->assertForbidden();
+    $this->actingAs($apco)->post('/inventory/movements', movementInput())->assertForbidden();
 });
 
 it('renders without movements', function () {
@@ -162,7 +164,7 @@ it('moves intervention links between items and unlinks the ones left out', funct
 
 it('shows the manage items modal to managers only', function () {
     $this->actingAs($this->admin)->get('/inventory')->assertSee('Manage Items')->assertSee('Manage Inventory Items');
-    $this->actingAs($this->agritech)->post('/inventory/items', ['name' => 'X'])->assertForbidden();
+    $this->actingAs(User::where('username', 'LGU_01')->sole())->post('/inventory/items', ['name' => 'X'])->assertForbidden();
 });
 
 it('lists a back-dated movement first in Recent Movements', function () {

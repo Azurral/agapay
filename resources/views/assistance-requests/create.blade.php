@@ -130,7 +130,7 @@
                 <label class="{{ $box }} {{ $border('photos') }}">
                     <span class="shrink-0">Proof Photos:</span>
                     <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple required
-                           class="{{ $control }} cursor-pointer file:mr-[10px] file:rounded-[50px] file:border-0 file:bg-tint file:px-[12px] file:py-[4px] file:font-bold">
+                           class="{{ $control }} cursor-pointer">
                 </label>
                 <p class="mt-[4px] pl-[4px] text-[12px] text-muted">1 to {{ \App\Http\Requests\AssistanceRequestRequest::MAX_PHOTOS }} photos showing why the farmers need it (e.g. the damaged field). They are shown on every request filed here.</p>
                 @error('photos')<p class="mt-[4px] pl-[4px] text-[12px] font-semibold text-danger">{{ $message }}</p>@enderror

@@ -69,6 +69,7 @@ final class PermissionCatalog
         'interventions.view', 'interventions.view_lgu', 'interventions.validate', 'interventions.claim', 'claiming.view',
         'damage.view', 'damage.create', 'damage.validate', 'reports.generate', 'requests.create', 'requests.view',
         'requests.forward', 'ar.view', 'ar.sign', 'messages.post', 'needs.view', 'needs.manage', 'stocks.view',
+        'inventory.view', 'inventory.manage',
     ];
 
     private const ENCODER_DEFAULTS = [
@@ -81,18 +82,18 @@ final class PermissionCatalog
     /**
      * The other offices (Canva "Users", Dec 4; group, Nov 30 and Dec 2): only OMAG exports, and only DA uploads its own
      * masterlist, which decides the requests waiting at DA. DA decides the requests LGU cannot give, keeps the intervention
-     * records, sees its stocks and the needs survey, and receives the AR; APCO only signs the AR; LGU confirms its programs
-     * and receives its ARs; a barangay secretary sees its farmers and the schedule, files requests and signs the AR for
-     * their own barangay (group, Dec 3).
+     * records, sees its stocks and the needs survey, records its stock in the inventory, and receives the AR; APCO only
+     * signs the AR; LGU confirms its programs and receives its ARs; a barangay secretary sees its farmers and the schedule,
+     * files requests, signs the AR for their own barangay and updates the inventory (group, Dec 3 and 4).
      */
     private const OFFICE_DEFAULTS = [
         Role::DA => ['dashboard.view', 'beneficiaries.view', 'import.run', 'interventions.view', 'intervention_records.manage', 'intervention_records.create', 'claiming.view', 'requests.view', 'requests.decide',
-            'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'stocks.view', 'needs.view'],
+            'damage.view', 'ar.view', 'ar.receive', 'messages.post', 'stocks.view', 'needs.view', 'inventory.view', 'inventory.manage'],
         Role::APCO => ['dashboard.view', 'beneficiaries.view', 'ar.view', 'ar.sign', 'messages.post'],
         Role::LGU => ['dashboard.view', 'beneficiaries.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
             'requests.confirm_lgu', 'ar.view', 'ar.receive', 'messages.post', 'needs.view', 'stocks.view'],
         Role::BARANGAY => ['dashboard.view', 'beneficiaries.view', 'interventions.view', 'interventions.view_lgu', 'claiming.view', 'requests.view',
-            'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post'],
+            'interventions.claim', 'requests.create', 'ar.view', 'ar.sign', 'messages.post', 'inventory.view', 'inventory.manage'],
     ];
 
     /** @return array<string, list<string>> role slug => permission slugs */

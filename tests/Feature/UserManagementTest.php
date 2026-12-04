@@ -93,13 +93,13 @@ it('configures role permissions', function () {
     $matrix = Role::with('permissions')->get()->mapWithKeys(
         fn (Role $role) => [$role->id => $role->permissions->pluck('slug')->all()]
     )->all();
-    $matrix[$agritech->id][] = 'inventory.view';
+    $matrix[$agritech->id][] = 'beneficiaries.manage';
 
     $this->actingAs($this->admin)->put('/roles/permissions', ['permissions' => $matrix])
         ->assertRedirect(route('users.index'))
         ->assertSessionHas('status', 'Role permissions saved.');
 
-    expect($agritech->fresh()->permissions->pluck('slug'))->toContain('inventory.view')
+    expect($agritech->fresh()->permissions->pluck('slug'))->toContain('beneficiaries.manage')
         ->and(AuditLog::where('action', 'Configured Roles')->where('record_label', 'Agricultural Technologist')->exists())->toBeTrue();
 });
 

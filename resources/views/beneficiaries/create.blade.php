@@ -104,7 +104,7 @@
                 <div class="col-span-2 col-start-3" x-show="doc !== ''" x-cloak>
                     <x-beneficiary.form-field label="Upload the Proof of Land Ownership (photo or scan)" name="ownership_proof" :error="$errors->first('ownership_proof')">
                         <input id="field-ownership_proof" name="ownership_proof" type="file" accept="image/jpeg,image/png,application/pdf" :required="doc !== ''" :disabled="doc === ''"
-                               class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                               class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none">
                     </x-beneficiary.form-field>
                     <p class="mt-[4px] text-[12px] text-arrow">JPG, PNG or PDF, up to 10 MB: the title, tax declaration, CLOA or certification the farmer showed.</p>
                 </div>
@@ -151,14 +151,14 @@
                 <x-beneficiary.form-field label="ID Number" name="valid_id_number" :value="old('valid_id_number')" placeholder="As printed on the ID" :error="$errors->first('valid_id_number')" required />
                 <x-beneficiary.form-field label="ID Photo" name="valid_id_photo" :error="$errors->first('valid_id_photo')">
                     <input id="field-valid_id_photo" name="valid_id_photo" type="file" accept="image/jpeg,image/png" required
-                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none">
                 </x-beneficiary.form-field>
             </div>
             {{-- The RSBSA / agricultural ID with the farmer's signature: needed when an RSBSA No. is entered above. --}}
             <div class="mt-[12px] grid grid-cols-3 gap-x-[29px]">
                 <x-beneficiary.form-field label="RSBSA / Agricultural ID Photo (with signature)" name="rsbsa_id_photo" :error="$errors->first('rsbsa_id_photo')">
                     <input id="field-rsbsa_id_photo" name="rsbsa_id_photo" type="file" accept="image/jpeg,image/png"
-                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none">
                 </x-beneficiary.form-field>
                 <p class="col-span-2 self-end pb-[8px] text-[12px] text-arrow">Needed when the farmer has an RSBSA No. AGAPAY checks that each photo is clear, not used for another farmer,
                     and, when the text reader is installed, that the name and number are printed on it. The results are shown to the Administrator.</p>
@@ -167,7 +167,7 @@
             <div class="mt-[12px] grid grid-cols-3 gap-x-[29px]">
                 <x-beneficiary.form-field label="Signed RSBSA Enrollment Form (photo or scan)" name="rsbsa_form_scan" :error="$errors->first('rsbsa_form_scan')">
                     <input id="field-rsbsa_form_scan" name="rsbsa_form_scan" type="file" accept="image/jpeg,image/png,application/pdf" required
-                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none file:mr-[10px] file:rounded-full file:border-0 file:bg-white file:px-[12px] file:text-[12px] file:font-bold">
+                           class="h-[39px] w-full cursor-pointer rounded-[15px] bg-brand-soft/10 px-[10px] py-[7px] text-[13px] font-medium text-ink outline-none">
                 </x-beneficiary.form-field>
                 <p class="col-span-2 self-end pb-[8px] text-[12px] text-arrow">The paper form the farmer filled in and signed (JPG, PNG or PDF, up to 10 MB). The encoder types it into Parts 1 to 3,
                     and the Administrator compares the two before approving.</p>

@@ -39,7 +39,7 @@
                         @csrf
                         <input type="hidden" name="intervention_id" value="{{ $p['intervention']->id }}">
                         <input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required aria-label="Signed sheet for {{ $p['intervention']->name }}"
-                               class="min-w-0 flex-1 text-[12px] file:mr-[6px] file:rounded-full file:border-0 file:bg-[#f7f7f9] file:px-[10px] file:py-[4px] file:text-[12px] file:font-bold">
+                               class="min-w-0 flex-1 text-[12px]">
                         <button type="submit" class="bg-brand-button gradient-button rounded-[50px] px-[12px] py-[6px] text-[12px] font-bold text-white">Upload signed</button>
                     </form>
                 @endcan

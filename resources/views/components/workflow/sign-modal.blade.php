@@ -43,7 +43,7 @@
 
             <div x-show="mode === 'attach'" x-cloak>
                 <input type="file" name="signature_file" accept="image/png,image/jpeg" @change="pick($event)" :disabled="mode !== 'attach'"
-                       class="w-full text-[12px] file:mr-[8px] file:rounded-full file:border-0 file:bg-tint file:px-[12px] file:py-[5px] file:font-bold">
+                       class="w-full text-[12px]">
                 <p class="mt-[4px] text-[12px] text-muted">A photo or scan of your signature on white paper (PNG or JPG).</p>
                 <img x-show="preview" :src="preview" alt="Signature to attach" class="mt-[8px] max-h-[150px] rounded-[10px] border border-black/10 bg-white object-contain">
             </div>
